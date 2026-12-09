@@ -2,6 +2,8 @@
 
 Qwen4-35B-A3B is a 35B "mixture of experts" model, and only about 3B of it works on each word. That makes it fast enough to run at home, even on modest cards. Which program to use depends on your graphics card.
 
+> In testing, it ran cooler than AAA gaming on the same PC (see [Is it safe for my GPU?](#is-it-safe-for-my-gpu-heat)). You use this guide at your own risk; see the [Disclaimer](#disclaimer).
+
 ## Easiest way: let an AI walk you through it
 
 Open one of these. The chat starts with a message that points the AI at this guide; press Enter to send it:
@@ -160,9 +162,42 @@ This works with Codex, Open WebUI, Continue, Cline and similar tools. Because ev
 - **Context:** if your coding tool has an auto-compact setting, set it to about **60% of your context** (80K for a 131K context). If it's higher, long chats can go over the limit and every request gets rejected.
 - **One model at a time:** close other GPU apps (LM Studio, Ollama, games, another model server) before starting one.
 - **It uses most of your PC:** most of your graphics memory and several GB of RAM. Close the window when you're done to get it all back. If your daily PC struggles, run it on a second PC and connect over your home network with that PC's IP address in place of `127.0.0.1` (start the server with `--host 0.0.0.0`, and only do that on a home network you trust, since there's no password).
-- **Heat and power:** these programs are limited by memory speed, not power. A card drawing 120–140 W at 60–80 °C is normal, and lowering the power limit barely changes speed.
 - **Speeds in the log:** in NInfer, the `decode … tok/s` part of each "done" line is the writing speed. llama.cpp shows `eval time … tokens per second` after each reply.
 - **Check your downloads:** only download from the links above. Hugging Face and GitHub show a SHA256 for each file that you can compare.
+
+## Is it safe for my GPU? (heat)
+
+Yes, for a healthy PC. Running a local model is the same kind of work your card does in games, and usually lighter. These programs wait on the card's memory more than its power, so the card doesn't run flat out.
+
+**Real numbers from the setup this guide was tested on** (RTX 5060 Ti 16 GB, normal desktop case, room temperature):
+
+| What was running | GPU temperature | GPU power |
+|---|---|---|
+| Normal use (desktop, browser) | 69–75 °C | low |
+| Local AI, speed tests | 61–73 °C | ~120–140 W of its 180 W limit |
+| Local AI, long coding sessions | 76–83 °C | ~120–140 W |
+| **AAA gaming, same PC** | **~89 °C** | up to the full limit |
+
+The local AI stayed **cooler than AAA gaming** on the same machine. A power limit was also tested (180 W → 150 W): speed and temperature barely changed, because the card wasn't using that much power anyway.
+
+**General guide for GPU temperatures under load** (most modern NVIDIA and AMD cards):
+
+| Temperature | What it means |
+|---|---|
+| Under ~80 °C | Normal |
+| ~80–87 °C | Warm but fine; typical for gaming and long sessions |
+| ~88–90 °C+ | The card slows itself down to protect itself. If it sits here for long, improve airflow: clean dust, check the fans and leave space around the case |
+
+Your card's exact limit is on the maker's spec page. Watch the temperature in Task Manager → Performance → GPU, or with `nvidia-smi` on NVIDIA cards.
+
+Things worth checking:
+- **Laptops** run hotter and are more cramped. Use them on a hard, flat surface, plugged in.
+- **A burning smell, crashes or black screens** aren't normal for any workload. Stop and check the PC (dust, fans, power cable connections) before you continue.
+- **Close the server when you're not using it.** Then the card is fully idle again.
+
+## Disclaimer
+
+This guide is shared as-is, for information only, based on personal tests. Running local AI models puts a sustained load on your GPU, CPU, RAM and SSD, much like gaming. You follow it at your own risk. The author isn't responsible for any hardware damage, data loss, overheating or other problems that come from using this guide or the programs it links to. Those programs are made by their own developers, under their own licenses. If you're unsure about your PC's cooling or power supply, check with its maker first.
 
 ---
 
