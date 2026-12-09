@@ -34,25 +34,37 @@ Prefer to do it yourself? The full guide follows.
 
 ![Which path is mine?](images/pick-your-path.png)
 
-Check your card's memory (VRAM) in Task Manager → Performance → GPU → "Dedicated GPU memory", and your RAM on the Memory tab.
+Check two numbers in Task Manager → Performance: **GPU → "Dedicated GPU memory"** (VRAM) and **Memory** (RAM). Both matter. The model is about 10–20 GB, and whatever doesn't fit on the graphics card can sit in RAM. More RAM lets a smaller card run the faster engines.
 
-| Your PC | Use | Expected writing speed |
-|---|---|---|
-| NVIDIA with **24 GB+** (RTX 3090 / 4090 / 5090) | **Path A: NInfer**, 4-bit model | ~300+ tok/s (reported, not measured here) |
-| NVIDIA with **16 GB** (RTX 5060 Ti 16 GB, 4060 Ti 16 GB, 4080, 5070 Ti, 5080) | **Path A: NInfer**, 2-bit model | **~230–250 tok/s** (measured on RTX 5060 Ti 16 GB) |
-| **RTX 50-series** with 12–16 GB and **24 GB+ RAM**, if you want top quality | **Path B: Basalt**, 4-bit model | **~100–150 tok/s** (measured on RTX 5060 Ti 16 GB) |
-| Anything else: 6–12 GB NVIDIA cards, GTX 10/16, AMD, Intel, or no GPU | **Path C: llama.cpp** | **~30 tok/s** on an RTX 5060 8 GB (measured); ~8–30 elsewhere |
+| Graphics card (VRAM) | RAM | Use | Writing speed |
+|---|---|---|---|
+| NVIDIA **24 GB+** (RTX 3090 / 4090 / 5090) | 16 GB+ | **Path A: NInfer**, 4-bit, all on the GPU | ~300+ tok/s (reported, not measured here) |
+| NVIDIA **16 GB** (RTX 5060 Ti 16 GB, 4060 Ti 16 GB, 4080, 5070 Ti, 5080) | 16 GB+ | **Path A: NInfer**, 2-bit, all on the GPU | **~230–250 tok/s** (measured) |
+| NVIDIA **12 GB** (RTX 3060 12 GB, 4070, 5070 …) | **32 GB+** | **Path A: NInfer**, 2-bit, part in RAM | **~70 tok/s** (measured, 12 GB card simulated) |
+| **RTX 50-series** 12–16 GB, if you want full 4-bit quality | **24 GB+** | **Path B: Basalt**, 4-bit, overflow to RAM | **~100–150 tok/s** on 16 GB (measured); 12 GB not measured |
+| NVIDIA **8 GB** (RTX 3070, 4060, 5060 …) | 32 GB | **Path C: llama.cpp** with an Unsloth model, or Path A with RAM (about the same speed) | **~30 tok/s** llama.cpp (measured, real RTX 5060 8 GB); ~24 NInfer (simulated) |
+| 6 GB or less, GTX 10/16, AMD, Intel, no GPU, or only 16 GB RAM | any | **Path C: llama.cpp** (or the Unsloth app) | ~8–30 tok/s (estimate, depends on CPU and RAM) |
+
+Examples:
+- **RTX 4070 12 GB + 32 GB RAM:** NInfer with part of the model in RAM, ~70 tok/s. Fast enough for Codex.
+- **RTX 5070 12 GB + 32 GB RAM:** the same NInfer setup (~70 tok/s, 2-bit), or Basalt for 4-bit quality.
+- **RTX 4060 8 GB + 32 GB RAM:** llama.cpp with Unsloth's 3-bit model, ~30 tok/s. Good for chat, slow for long coding sessions.
+- **RTX 3060 12 GB + 16 GB RAM:** not enough RAM for NInfer's RAM mode. Use llama.cpp with Unsloth's 2-bit model.
+- **Laptop with Intel/AMD graphics + 32 GB RAM:** llama.cpp (CPU or Vulkan build), ~8–15 tok/s.
 
 Rough rules:
-- **NInfer** is fastest, but only when the **whole model fits in VRAM**. If it doesn't fit, it gets slow, so don't force it.
-- **Basalt** only runs on **RTX 50-series** cards. It holds the parts of the model it uses most on the card and keeps the rest in RAM.
-- **llama.cpp** runs on almost anything. The card holds what it can, and your CPU and RAM do the rest.
+- **NInfer** is fastest when the whole model fits in VRAM (16 GB+). With 12 GB plus 32 GB of RAM it still does well, keeping the most-used parts on the card and the rest in RAM. On 8 GB the RAM traffic slows it down to llama.cpp speed.
+- **Windows lets a graphics card lock about half your RAM, minus 4 GB.** That's why NInfer's RAM mode needs 32 GB: with 16 GB of RAM it would read from the SSD and get slow.
+- **Basalt** only runs on **RTX 50-series** cards. It's built to keep the most-used parts on the card and the rest in RAM, and it gives full 4-bit quality.
+- **llama.cpp** runs on almost anything, but it's the slowest of the three on NVIDIA cards that can run NInfer. **Unsloth** makes the best small models for it, and its free Unsloth app runs the same models in a chat window.
+
+**Measured how:** speeds marked "measured" were tested on an RTX 5060 Ti 16 GB with 31 GB RAM. The 8 GB and 12 GB NInfer numbers come from the same card, limited to what an 8 GB or 12 GB card holds. The llama.cpp 8 GB number is from a real RTX 5060 8 GB. Your speed may differ.
 
 You need an SSD with enough free space for the downloads (sizes are listed below), plus about 10 GB to spare.
 
 ---
 
-## Path A: NInfer (16 GB or more)
+## Path A: NInfer (NVIDIA RTX 20-series or newer, 12 GB+)
 
 ### Downloads
 1. **NInfer-all (the program):** https://github.com/iamwavecut/ninfer-all/releases. Take the Windows CUDA zip from the latest release. Only this fork runs these models; the regular NInfer refuses them.
@@ -60,14 +72,13 @@ You need an SSD with enough free space for the downloads (sizes are listed below
 
    | VRAM | Model | Size |
    |---|---|---|
-   | 16 GB | https://huggingface.co/WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-NInfer-v3 (2-bit) | 14 GB |
-   | 24 GB | https://huggingface.co/WaveCut/Qwen4-35B-A3B-UD-IQ4_XS-NInfer-v3 (4-bit, best quality) | 20 GB |
+   | 12 or 16 GB | https://huggingface.co/WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-NInfer-v3 (2-bit) | 14 GB |
+   | 24 GB+ | https://huggingface.co/WaveCut/Qwen4-35B-A3B-UD-IQ4_XS-NInfer-v3 (4-bit, made from Unsloth's quant, best quality) | 20 GB |
 
 3. **The n-gram table:** https://huggingface.co/WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3
-   - For the 16 GB (GSQ-RCO 2-bit) model, take the **Q8_0** file (20 GB) or the BF16 file. The smaller tables don't work with it.
-   - For the 24 GB (UD 4-bit) model, take any table. IQ4_NL (11 GB) is fine if disk space is short.
-
-### Start it
+   - For the 2-bit (GSQ-RCO) model, take the **Q8_0** file (20 GB) or the BF16 file. The smaller tables don't work with it.
+   - For the 4-bit (UD) model, take any table. IQ4_NL (11 GB) is fine if disk space is short.
+### Start it: 16 GB or more (everything on the card)
 Unzip NInfer, then run this from that folder. Change the two file paths to where you saved the files:
 
 ```powershell
@@ -76,8 +87,20 @@ Unzip NInfer, then run this from that folder. Change the two file paths to where
 
 - **16 GB cards:** keep `--kv-dtype rk8v4` and `--prefill-chunk 512`. Without them it runs out of graphics memory and slows down.
 - **24 GB cards:** use the same command with your model and table files.
-- **If the log says** something `exceeds its WDDM dedicated VRAM budget`, the model doesn't fit on the card. Close other GPU apps, lower `--max-context` (try 65536), or use Path B or C.
+- **If the log says** something `exceeds its WDDM dedicated VRAM budget`, the model doesn't fit on the card. Close other GPU apps, lower `--max-context` (try 65536), or use the RAM mode below.
 
+### Start it: 12 GB card + 32 GB RAM (part of the model in RAM)
+
+The same files, but the model's "experts" live in RAM and the card keeps a cache of the most-used ones:
+
+```powershell
+.\ninfer-serve.exe "D:\models\Qwen4-35B-A3B-GSQ-RCO-IQ2_S-ninfer-v3.ninfer" --ngram-table "D:\models\Qwen4-35B-A3B-ngram-table-Q8_0-ninfer-v3.ninfer" --model-id Qwen4-35B-A3B --host 127.0.0.1 --port 8091 --max-context 32768 --kv-dtype rk8v4 --prefill-chunk 512 --host-cache-mib 2048 --expert-residency host --expert-cache-mib 4608 --spec dflash2 --draft-tokens 6 --draft-min-p 0.6
+```
+
+- `--expert-cache-mib` is how much of the card holds model parts: about **4608** on a 12 GB card. If the log warns about the VRAM budget, lower it in steps of 512.
+- It locks about 7–10 GB of RAM. To leave more for your browser, add `--expert-host-mib 6144` (or another number in MB). Anything that doesn't fit is read from the SSD, which is slower.
+- `--max-context 32768` keeps memory use down. Try 65536 once it runs well.
+- **8 GB cards** can use this too, with `--expert-cache-mib 1024`, but it measured ~24 tok/s, a bit slower than llama.cpp. Path C is usually the better pick there.
 ### What it looks like when it's working
 
 A real NInfer window on an RTX 5060 Ti 16 GB, serving Codex during a long coding session:
@@ -94,7 +117,7 @@ How to read it:
 
 ## Path B: Basalt (RTX 50-series)
 
-Basalt needs an **RTX 50-series** card (it uses their 4-bit hardware) and a driver that shows **CUDA 13** in `nvidia-smi`. Your VRAM and RAM together should be at least about 22 GB.
+Basalt needs an **RTX 50-series** card (it uses their 4-bit hardware) and a driver that shows **CUDA 13** in `nvidia-smi`. Your VRAM and RAM together should be at least about 22 GB. It was measured on a 16 GB card. On 12 GB it should work with a smaller context (`--max-context 65536`), but that hasn't been measured. 8 GB cards haven't been tested; use Path C there.
 
 ### Downloads
 1. **Basalt (the program):** https://github.com/jesdga95/basalt/releases. Take `basalt-vX.Y.Z-windows-x64.zip`.
@@ -126,14 +149,16 @@ If you get an error about a missing `cublas64_13.dll` or `cudart64_13.dll`, inst
 
 ---
 
-## Path C: llama.cpp (smaller cards, older cards, AMD/Intel, or CPU only)
+## Path C: llama.cpp + Unsloth models (8 GB or smaller cards, AMD/Intel, or CPU only)
+
+This is the path that runs on almost anything. It's slower than NInfer and Basalt, so use it when those don't fit your PC. It uses **Unsloth's "UD" (Dynamic) quants**, which kept their quality better than plain quants of the same size in testing.
 
 ### Downloads
 1. **llama.cpp:** https://github.com/ggml-org/llama.cpp/releases. Use build b12977 or newer.
    - Any NVIDIA card: the `win-cuda-12.x-x64` zip, plus the matching `cudart` zip.
    - AMD, Intel or GTX 900 and older: the `win-vulkan-x64` zip.
    - No GPU: the `win-cpu-x64` zip.
-2. **The model:** https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF. Download **both** files in one folder (the `-00001-` file and the `-00002-` file). The second file is always 11.5 GB; it stays on the SSD and doesn't use RAM.
+2. **The model (by Unsloth):** https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF. Download **both** files in one folder (the `-00001-` file and the `-00002-` file). The second file is always 11.5 GB; it stays on the SSD and doesn't use RAM.
 
    Pick the folder by your VRAM + RAM added together:
 
@@ -163,6 +188,14 @@ Other settings:
 - **No GPU:** remove `-ngl 99` and `--n-cpu-moe 30`.
 
 On small cards, reading long prompts is the slow part: a 30K-token prompt can take a minute or two. That's fine for chat. Coding agents like Codex feel slow here, so use a smaller context or keep chats short.
+
+### Easier option: the Unsloth app (chat only)
+
+If you just want to chat and don't need Codex or Hermes, [Unsloth Studio](https://unsloth.ai/docs/get-started/unsloth-studio) is a free app from the makers of these models. It runs the same Unsloth GGUF files in a chat window, with no commands to type. Get the desktop app from the [Unsloth GitHub page](https://github.com/unslothai/unsloth) or unsloth.ai, then search for `unsloth/Qwen4-35B-A3B-GGUF` in it and pick the same folder size as in the table above.
+
+- It's in **beta**, so expect changes.
+- It uses the same kind of engine as llama.cpp, so expect about the same speed.
+- It hasn't been tested with this guide's settings. For Codex or Hermes, use llama.cpp above, since this guide's app setup is written for it.
 
 ---
 
@@ -304,9 +337,9 @@ You are helping someone set up Qwen4-35B-A3B on their own PC using this guide. M
 
 1. **Get the facts first.** Ask them to run `check-my-pc.ps1` (see the top of this guide) and paste the output, or ask for: GPU model and VRAM, system RAM, free SSD space, and Windows version. Don't guess the hardware.
 2. **Pick one path** using the "Pick your path" table, and say why in one or two sentences. Key checks:
-   - NInfer (Path A) only if the model fits entirely in VRAM: the 2-bit model needs a 16 GB card, the 4-bit model a 24 GB card.
+   - Ask for **both** VRAM and RAM. NInfer (Path A): 16 GB+ cards run fully on the GPU; 12 GB cards need 32 GB+ RAM for its RAM mode (`--expert-residency host`). On 8 GB cards, NInfer and llama.cpp are about equal; default to llama.cpp.
    - Basalt (Path B) needs NVIDIA compute capability 12.x (RTX 50-series), a driver that reports CUDA 13, and VRAM + RAM of at least ~22 GB.
-   - Everything else uses llama.cpp (Path C). Pick the model folder from VRAM + RAM combined, using that path's table.
+   - Everything else uses llama.cpp with Unsloth's models (Path C). Pick the model folder from VRAM + RAM combined, using that path's table. If they only want to chat, the Unsloth app is the easiest option.
    - Check free disk space against the download sizes, plus ~10 GB spare. If there isn't room, say so before any download.
 3. **One step at a time.** Give one command or action, then wait for them to report back. Use exact commands with their real file paths.
 4. **Before each download,** name the file, where it comes from (only the links in this guide) and its size. Suggest comparing the SHA256 shown on the GitHub or Hugging Face page.
