@@ -1,5 +1,7 @@
 # Run Qwen4-35B-A3B locally, for any graphics card
 
+![Run Qwen4-35B-A3B on your own PC](images/hero.png)
+
 Qwen4-35B-A3B is a 35B "mixture of experts" model, and only about 3B of it works on each word. That makes it fast enough to run at home, even on modest cards. Which program to use depends on your graphics card.
 
 > In testing, it ran cooler than AAA gaming on the same PC (see [Is it safe for my GPU?](#is-it-safe-for-my-gpu-heat)). You use this guide at your own risk; see the [Disclaimer](#disclaimer).
@@ -30,7 +32,7 @@ Prefer to do it yourself? The full guide follows.
 
 ## 1. Pick your path
 
-![Which path is mine?](images/pick-your-path.svg)
+![Which path is mine?](images/pick-your-path.png)
 
 Check your card's memory (VRAM) in Task Manager → Performance → GPU → "Dedicated GPU memory", and your RAM on the Memory tab.
 
@@ -75,6 +77,18 @@ Unzip NInfer, then run this from that folder. Change the two file paths to where
 - **16 GB cards:** keep `--kv-dtype rk8v4` and `--prefill-chunk 512`. Without them it runs out of graphics memory and slows down.
 - **24 GB cards:** use the same command with your model and table files.
 - **If the log says** something `exceeds its WDDM dedicated VRAM budget`, the model doesn't fit on the card. Close other GPU apps, lower `--max-context` (try 65536), or use Path B or C.
+
+### What it looks like when it's working
+
+A real NInfer window on an RTX 5060 Ti 16 GB, serving Codex during a long coding session:
+
+![NInfer server log while Codex is working](images/ninfer-log.png)
+
+How to read it:
+- **`throughput | 5.0s | decode 150 tok/s`** is the writing speed over the last 5 seconds. 130–170 tok/s is typical once a chat is long; short chats reach 230–250.
+- **`req#64 done | … prompt 84,619 | … cache 83,489 (98.7%)`**: this request sent an 84K-token conversation, and 98.7% of it was reused from the previous turn, so the reply started in about a second (`TTFT 1.1s`).
+- **`prefill … tok/s`** is how fast it reads new prompt text.
+- **`mtp accepted 4,039/15,594`** counts the guessed-ahead (draft) tokens that were kept. This is what makes it fast.
 
 ---
 
@@ -154,7 +168,7 @@ On small cards, reading long prompts is the slow part: a 30K-token prompt can ta
 
 ## Connect your app (all paths)
 
-![How your apps reach the model](images/how-it-connects.svg)
+![How your apps reach the model](images/how-it-connects.png)
 
 Each path runs the same OpenAI-compatible API:
 - Base URL: `http://127.0.0.1:8091/v1`
@@ -250,7 +264,7 @@ Open WebUI, Continue, Cline, Roo, Zed, Jan, AnythingLLM and similar apps: add an
 
 Yes, for a healthy PC. Running a local model is the same kind of work your card does in games, and usually lighter. These programs wait on the card's memory more than its power, so the card doesn't run flat out.
 
-![GPU temperature: local AI vs AAA gaming](images/gpu-temps.svg)
+![GPU temperature: local AI vs AAA gaming](images/gpu-temps.png)
 
 **Real numbers from the setup this guide was tested on** (RTX 5060 Ti 16 GB, normal desktop case, room temperature):
 
