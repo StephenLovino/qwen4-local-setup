@@ -30,6 +30,8 @@ Prefer to do it yourself? The full guide follows.
 
 ## 1. Pick your path
 
+![Which path is mine?](images/pick-your-path.svg)
+
 Check your card's memory (VRAM) in Task Manager → Performance → GPU → "Dedicated GPU memory", and your RAM on the Memory tab.
 
 | Your PC | Use | Expected writing speed |
@@ -151,12 +153,91 @@ On small cards, reading long prompts is the slow part: a 30K-token prompt can ta
 ---
 
 ## Connect your app (all paths)
+
+![How your apps reach the model](images/how-it-connects.svg)
+
 Each path runs the same OpenAI-compatible API:
 - Base URL: `http://127.0.0.1:8091/v1`
 - Model: `Qwen4-35B-A3B`
 - API key: any text (it isn't checked)
 
-This works with Codex, Open WebUI, Continue, Cline and similar tools. Because every path uses the same address and name, you can switch programs without changing your app settings.
+Because every path uses the same address and model name, you can switch programs without changing your app settings.
+
+**Check that it's running first:** open http://127.0.0.1:8091/v1/models in your browser. It should list `Qwen4-35B-A3B`.
+
+### Codex (app or CLI), through opencodex
+
+Codex only talks to OpenAI by default. [opencodex](https://github.com/lidge-jun/opencodex) (MIT, by lidge-jun) is a small proxy on your PC that lets Codex use other models, including this one. It needs [Node.js](https://nodejs.org) installed.
+
+1. Install opencodex and run its setup:
+
+   ```powershell
+   npm install -g @bitkyc08/opencodex
+   ```
+
+   ```powershell
+   ocx setup
+   ```
+
+2. Add the local model as a provider. Open `%USERPROFILE%\.opencodex\config.json` and make a copy of it first. Then add this inside `"providers": { ... }`. If there are other providers there, put a comma between them:
+
+   ```json
+   "local-qwen4": {
+     "adapter": "openai-chat",
+     "baseUrl": "http://127.0.0.1:8091/v1",
+     "allowPrivateNetwork": true,
+     "modelContextWindows":         { "Qwen4-35B-A3B": 131072 },
+     "modelAutoCompactTokenLimits": { "Qwen4-35B-A3B": 80000 },
+     "modelInputModalities":        { "Qwen4-35B-A3B": ["text", "image"] }
+   }
+   ```
+
+   - The context window must match the server's `--max-context`. If you used a smaller context (for example `32768` on Path C), use that number here, and set the auto-compact value to about 60% of it.
+   - Only keep the `modelInputModalities` line (screenshots in Codex) when the model can see images: NInfer with `--vision`, or Basalt with `--vision dynamic`. Otherwise remove it.
+
+3. Load it into Codex:
+
+   ```powershell
+   ocx sync
+   ```
+
+4. Fully close Codex and open it again. Pick `local-qwen4/Qwen4-35B-A3B` in the model picker, then **start a new chat**. Older chats keep the model they started with.
+
+If something goes wrong:
+- **"Codex ran out of room in the model's context window"**: the auto-compact number is too high. Lower it, run `ocx sync`, restart Codex, and start a new chat. Files it already edited stay on disk.
+- **The model isn't in the picker**: run `ocx sync` again, then restart Codex.
+- **To go back to plain Codex:** run `ocx stop`. It stops the proxy and restores normal Codex.
+
+### Hermes Agent
+
+[Hermes Agent](https://github.com/NousResearch/hermes-agent) can use any OpenAI-compatible server as a custom provider.
+
+1. Close Hermes. Open its `config.yaml` and make a copy of it first:
+   - Windows desktop app: `%LOCALAPPDATA%\hermes\config.yaml`
+   - Command-line install: `~/.hermes/config.yaml`
+2. Add this under `providers:`. Keep the two-space indents exactly as shown:
+
+   ```yaml
+   providers:
+     local-qwen4:
+       name: Qwen4-35B-A3B (local)
+       base_url: http://127.0.0.1:8091/v1
+       model: Qwen4-35B-A3B
+       discover_models: true
+       models:
+         Qwen4-35B-A3B:
+           context_length: 131072
+       context_length: 131072
+   ```
+
+   If `providers:` already exists, add only the `local-qwen4:` block under it, at the same indent as the other providers. Match `context_length` to the server's `--max-context`.
+3. Start Hermes and pick **Qwen4-35B-A3B (local)** in the model picker. Send one message, and check that it shows up in the model server's window.
+
+Hermes uses a lot of context for its tools and memory. On small cards (Path C with 32K context), expect slower first replies.
+
+### Other apps
+
+Open WebUI, Continue, Cline, Roo, Zed, Jan, AnythingLLM and similar apps: add an "OpenAI-compatible" provider with the base URL, model name and any API key from above. Set the context length to match the server's `--max-context`.
 
 ## Tips
 - **Context:** if your coding tool has an auto-compact setting, set it to about **60% of your context** (80K for a 131K context). If it's higher, long chats can go over the limit and every request gets rejected.
@@ -169,11 +250,13 @@ This works with Codex, Open WebUI, Continue, Cline and similar tools. Because ev
 
 Yes, for a healthy PC. Running a local model is the same kind of work your card does in games, and usually lighter. These programs wait on the card's memory more than its power, so the card doesn't run flat out.
 
+![GPU temperature: local AI vs AAA gaming](images/gpu-temps.svg)
+
 **Real numbers from the setup this guide was tested on** (RTX 5060 Ti 16 GB, normal desktop case, room temperature):
 
 | What was running | GPU temperature | GPU power |
 |---|---|---|
-| Normal use (desktop, browser) | 69–75 °C | low |
+| Usual, day to day | 69–75 °C | varies |
 | Local AI, speed tests | 61–73 °C | ~120–140 W of its 180 W limit |
 | Local AI, long coding sessions | 76–83 °C | ~120–140 W |
 | **AAA gaming, same PC** | **~89 °C** | up to the full limit |
@@ -215,5 +298,6 @@ You are helping someone set up Qwen4-35B-A3B on their own PC using this guide. M
 4. **Before each download,** name the file, where it comes from (only the links in this guide) and its size. Suggest comparing the SHA256 shown on the GitHub or Hugging Face page.
 5. **Never** ask for passwords or API keys, or tell them to disable antivirus or security features, or run scripts from other sites.
 6. **When they paste an error,** match it against this guide first: the VRAM budget warning, `--resident-budget-gib too high`, "RAM low", a missing `cublas64_13.dll`, `-fa` errors on old cards. Then suggest the smallest fix.
-7. **Finish with a test.** Open `http://127.0.0.1:8091/v1/models` in a browser, then send one chat message through their app. Tell them the writing speed they got, from the log line described in Tips.
-8. **Set expectations honestly.** The speeds in this guide were measured on specific cards; theirs may differ. On small cards, long prompts are slow.
+7. **Connecting Codex or Hermes:** follow the "Connect your app" section. Always have them back up `config.json` / `config.yaml` before editing, and make the context numbers match the server's `--max-context`.
+8. **Finish with a test.** Open `http://127.0.0.1:8091/v1/models` in a browser, then send one chat message through their app. Tell them the writing speed they got, from the log line described in Tips.
+9. **Set expectations honestly.** The speeds in this guide were measured on specific cards; theirs may differ. On small cards, long prompts are slow.

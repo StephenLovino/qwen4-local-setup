@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="900" height="470" rx="16" fill="#ffffff"/>
+  <text x="450" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="#111827">Which path is mine?</text>
+
+  <!-- start -->
+  <rect x="330" y="62" width="240" height="46" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="450" y="91" text-anchor="middle" font-size="16" font-weight="600" fill="#312e81">Your graphics card</text>
+
+  <!-- question 1 -->
+  <line x1="450" y1="108" x2="450" y2="135" stroke="#6b7280" stroke-width="2"/>
+  <rect x="270" y="135" width="360" height="52" rx="10" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.5"/>
+  <text x="450" y="158" text-anchor="middle" font-size="15" fill="#111827">NVIDIA with 16 GB or more</text>
+  <text x="450" y="177" text-anchor="middle" font-size="15" fill="#111827">of VRAM?</text>
+
+  <!-- yes branch -> NInfer -->
+  <path d="M270 161 H150 V240" fill="none" stroke="#16a34a" stroke-width="2"/>
+  <text x="200" y="152" text-anchor="middle" font-size="14" font-weight="600" fill="#16a34a">yes</text>
+  <rect x="40" y="240" width="220" height="150" rx="12" fill="#ecfdf5" stroke="#16a34a" stroke-width="2"/>
+  <text x="150" y="270" text-anchor="middle" font-size="18" font-weight="700" fill="#065f46">Path A: NInfer</text>
+  <text x="150" y="296" text-anchor="middle" font-size="14" fill="#065f46">16 GB: 2-bit model</text>
+  <text x="150" y="316" text-anchor="middle" font-size="14" fill="#065f46">24 GB+: 4-bit model</text>
+  <text x="150" y="346" text-anchor="middle" font-size="15" font-weight="700" fill="#065f46">~230–250 tok/s</text>
+  <text x="150" y="366" text-anchor="middle" font-size="12" fill="#047857">(16 GB, measured)</text>
+
+  <!-- no branch -> question 2 -->
+  <path d="M630 161 H750 V205" fill="none" stroke="#dc2626" stroke-width="2"/>
+  <text x="700" y="152" text-anchor="middle" font-size="14" font-weight="600" fill="#dc2626">no</text>
+  <rect x="580" y="205" width="300" height="52" rx="10" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.5"/>
+  <text x="730" y="228" text-anchor="middle" font-size="15" fill="#111827">RTX 50-series, 12 GB+,</text>
+  <text x="730" y="247" text-anchor="middle" font-size="15" fill="#111827">and 24 GB+ RAM?</text>
+
+  <!-- Basalt -->
+  <path d="M640 257 V300 H450 V320" fill="none" stroke="#16a34a" stroke-width="2"/>
+  <text x="545" y="292" text-anchor="middle" font-size="14" font-weight="600" fill="#16a34a">yes</text>
+  <rect x="340" y="320" width="220" height="120" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="450" y="350" text-anchor="middle" font-size="18" font-weight="700" fill="#1e3a8a">Path B: Basalt</text>
+  <text x="450" y="375" text-anchor="middle" font-size="14" fill="#1e3a8a">4-bit, top quality</text>
+  <text x="450" y="403" text-anchor="middle" font-size="15" font-weight="700" fill="#1e3a8a">~100–150 tok/s</text>
+  <text x="450" y="423" text-anchor="middle" font-size="12" fill="#1d4ed8">(16 GB, measured)</text>
+
+  <!-- llama.cpp -->
+  <path d="M820 257 V320" fill="none" stroke="#dc2626" stroke-width="2"/>
+  <text x="845" y="292" text-anchor="middle" font-size="14" font-weight="600" fill="#dc2626">no</text>
+  <rect x="640" y="320" width="240" height="120" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+  <text x="760" y="350" text-anchor="middle" font-size="18" font-weight="700" fill="#7c2d12">Path C: llama.cpp</text>
+  <text x="760" y="375" text-anchor="middle" font-size="14" fill="#7c2d12">any GPU, AMD, Intel, CPU</text>
+  <text x="760" y="403" text-anchor="middle" font-size="15" font-weight="700" fill="#7c2d12">~8–30 tok/s</text>
+  <text x="760" y="423" text-anchor="middle" font-size="12" fill="#c2410c">(30 on RTX 5060 8 GB, measured)</text>
+</svg>

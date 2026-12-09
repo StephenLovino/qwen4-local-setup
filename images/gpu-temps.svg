@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="900" height="420" rx="16" fill="#ffffff"/>
+  <text x="450" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#111827">GPU temperature: local AI vs AAA gaming</text>
+  <text x="450" y="60" text-anchor="middle" font-size="13" fill="#6b7280">RTX 5060 Ti 16 GB, same PC. Bars show the range seen.</text>
+
+  <!-- scale: x = 260 + (t - 50) * 14 ; 50°C..95°C -> 260..890 -->
+  <!-- zones -->
+  <rect x="260" y="80" width="420" height="270" fill="#ecfdf5"/>   <!-- 50-80 -->
+  <rect x="680" y="80" width="98" height="270" fill="#fefce8"/>    <!-- 80-87 -->
+  <rect x="778" y="80" width="98" height="270" fill="#fef2f2"/>    <!-- 87-94 -->
+  <text x="470" y="98" text-anchor="middle" font-size="13" font-weight="600" fill="#047857">normal (under ~80 °C)</text>
+  <text x="729" y="98" text-anchor="middle" font-size="13" font-weight="600" fill="#a16207">warm, fine</text>
+  <text x="827" y="98" text-anchor="middle" font-size="13" font-weight="600" fill="#b91c1c">card slows</text>
+  <text x="827" y="113" text-anchor="middle" font-size="13" font-weight="600" fill="#b91c1c">itself</text>
+
+  <!-- rows -->
+  <text x="245" y="146" text-anchor="end" font-size="15" fill="#111827">Usual, day to day</text>
+  <rect x="526" y="130" width="84" height="24" rx="6" fill="#9ca3af"/>
+  <text x="620" y="148" font-size="13" fill="#374151">69–75 °C</text>
+
+  <text x="245" y="196" text-anchor="end" font-size="15" fill="#111827">Local AI, speed tests</text>
+  <rect x="414" y="180" width="168" height="24" rx="6" fill="#16a34a"/>
+  <text x="592" y="198" font-size="13" fill="#374151">61–73 °C</text>
+
+  <text x="245" y="246" text-anchor="end" font-size="15" fill="#111827">Local AI, long sessions</text>
+  <rect x="624" y="230" width="98" height="24" rx="6" fill="#16a34a"/>
+  <text x="732" y="248" font-size="13" fill="#374151">76–83 °C</text>
+
+  <text x="245" y="296" text-anchor="end" font-size="15" font-weight="700" fill="#111827">AAA gaming</text>
+  <rect x="806" y="280" width="14" height="24" rx="4" fill="#dc2626"/>
+  <text x="790" y="298" text-anchor="end" font-size="13" font-weight="700" fill="#991b1b">~89 °C</text>
+
+  <!-- axis -->
+  <line x1="260" y1="350" x2="876" y2="350" stroke="#6b7280" stroke-width="1.5"/>
+  <g font-size="12" fill="#6b7280" text-anchor="middle">
+    <text x="260" y="368">50</text><text x="400" y="368">60</text><text x="540" y="368">70</text>
+    <text x="680" y="368">80</text><text x="820" y="368">90 °C</text>
+  </g>
+  <text x="450" y="400" text-anchor="middle" font-size="13" fill="#374151">Local AI drew ~120–140 W of the card's 180 W limit; games can use all of it.</text>
+</svg>
