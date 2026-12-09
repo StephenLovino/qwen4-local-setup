@@ -34,17 +34,38 @@ Prefer to do it yourself? The full guide follows.
 
 ![Which path is mine?](images/pick-your-path.png)
 
-Check two numbers in Task Manager → Performance: **GPU → "Dedicated GPU memory"** (VRAM) and **Memory** (RAM). Both matter. The model is about 10–20 GB, and whatever doesn't fit on the graphics card can sit in RAM. More RAM lets a smaller card run the faster engines.
+### VRAM vs RAM: why it matters
 
-| Graphics card (VRAM) | RAM | Use | Writing speed |
-|---|---|---|---|
-| NVIDIA **24 GB+** (RTX 3090 / 4090 / 5090) | 16 GB+ | **Path A: NInfer**, 4-bit, all on the GPU | ~300+ tok/s (reported, not measured here) |
-| NVIDIA **16 GB** (RTX 5060 Ti 16 GB, 4060 Ti 16 GB, 4080, 5070 Ti, 5080) | 16 GB+ | **Path A: NInfer**, 2-bit, all on the GPU | **~230–250 tok/s** (measured) |
-| NVIDIA **12 GB** (RTX 3060 12 GB, 4070, 5070 …) | **32 GB+** | **Path A: NInfer**, 2-bit, part in RAM | **~70 tok/s** (measured, 12 GB card simulated) |
-| **RTX 50-series** 12–16 GB, if you want full 4-bit quality | **24 GB+** | **Path B: Basalt**, 4-bit, overflow to RAM | **~100–150 tok/s** on 16 GB (measured); 12 GB not measured |
-| NVIDIA **8 GB** (RTX 3070, 4060, 5060 …) | 32 GB | **Path C: llama.cpp** with an Unsloth model, or Path A with RAM (about the same speed) | **~30 tok/s** llama.cpp (measured, real RTX 5060 8 GB); ~24 NInfer (simulated) |
-| 6 GB or less, GTX 10/16, AMD, Intel, no GPU, or only 16 GB RAM | any | **Path C: llama.cpp** (or the Unsloth app) | ~8–30 tok/s (estimate, depends on CPU and RAM) |
+Your PC has two kinds of memory, and the model runs very differently depending on where it sits:
 
+| | **VRAM** (graphics card memory) | **RAM** (system memory) |
+|---|---|---|
+| Where it is | On the graphics card | On the motherboard |
+| Speed for AI | **Very fast**, about 450 GB/s on an RTX 5060 Ti | Much slower to the GPU, about 30–60 GB/s across PCIe |
+| Typical size | 8–24 GB | 16–64 GB |
+| Where to check | Task Manager → Performance → **GPU** → "Dedicated GPU memory" | Task Manager → Performance → **Memory** |
+
+**Goal: fit as much of the model in VRAM as you can.** Every part of the model that spills into RAM has to cross to the card while it writes, and that is what slows things down. Roughly:
+- **All in VRAM** (16 GB card, 2-bit model): **~230–250 tok/s**
+- **Mostly in VRAM, some in RAM** (12 GB card): **~70 tok/s**
+- **Mostly in RAM** (8 GB card): **~25–30 tok/s**
+
+RAM is the backup. It lets smaller cards run the model at all, but it can't match VRAM speed. That's also why the guide uses a 2-bit model on 16 GB cards: it's a little less precise than 4-bit, but it fits entirely in VRAM and runs about 1.5x faster.
+
+> **Shared GPU memory doesn't count.** Task Manager also shows "Shared GPU memory". That's just RAM the card can borrow, at RAM speed. Only "Dedicated GPU memory" is VRAM.
+
+### Find your row
+
+| VRAM | Example cards | RAM | Use | Where the model sits | Writing speed |
+|---|---|---|---|---|---|
+| **24 GB+** | RTX 3090, 4090, 5090 | 16 GB+ | **Path A: NInfer**, 4-bit | All in VRAM | ~300+ tok/s (reported, not measured here) |
+| **16 GB** | RTX 5060 Ti 16 GB, 4060 Ti 16 GB, 4080, 5070 Ti, 5080 | 16 GB+ | **Path A: NInfer**, 2-bit | All in VRAM | **~230–250 tok/s** (measured) |
+| **12 GB** | RTX 3060 12 GB, 4070, 5070 | **32 GB+** | **Path A: NInfer**, 2-bit, RAM mode | Mostly VRAM, rest in RAM | **~70 tok/s** (measured, 12 GB card simulated) |
+| **12–16 GB**, RTX 50 only | RTX 5070, 5060 Ti, 5070 Ti, 5080 | **24 GB+** | **Path B: Basalt**, 4-bit (full quality) | VRAM + RAM by design | **~100–150 tok/s** on 16 GB (measured); 12 GB not measured |
+| **8 GB** | RTX 3070, 4060, 5060 | 32 GB | **Path C: llama.cpp** + Unsloth model | Mostly in RAM | **~30 tok/s** (measured, real RTX 5060 8 GB); NInfer RAM mode ~24 (simulated) |
+| **6 GB or less**, or no NVIDIA card | GTX 10/16, AMD, Intel, laptops, CPU only | 16 GB+ | **Path C: llama.cpp** (or the Unsloth app) | Mostly or all in RAM | ~8–30 tok/s (estimate, depends on CPU and RAM) |
+
+If you only have **16 GB of RAM**, use Path C whatever your card, unless your card has 16 GB+ of VRAM.
 Examples:
 - **RTX 4070 12 GB + 32 GB RAM:** NInfer with part of the model in RAM, ~70 tok/s. Fast enough for Codex.
 - **RTX 5070 12 GB + 32 GB RAM:** the same NInfer setup (~70 tok/s, 2-bit), or Basalt for 4-bit quality.
