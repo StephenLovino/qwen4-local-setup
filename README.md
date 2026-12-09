@@ -1,0 +1,184 @@
+# Run Qwen4-35B-A3B locally, for any graphics card
+
+Qwen4-35B-A3B is a 35B "mixture of experts" model, and only about 3B of it works on each word. That makes it fast enough to run at home, even on modest cards. Which program to use depends on your graphics card.
+
+## Easiest way: let an AI walk you through it
+
+Open one of these. The chat starts with a message that points the AI at this guide; press Enter to send it:
+
+- **[Set up with Claude](https://claude.ai/new?q=Help%20me%20run%20the%20Qwen4-35B-A3B%20AI%20model%20locally%20on%20my%20Windows%20PC.%20First%20read%20this%20setup%20guide%2C%20including%20its%20%27Instructions%20for%20AI%20assistants%27%20section%20at%20the%20end%3A%20https%3A%2F%2Fraw.githubusercontent.com%2FStephenLovino%2Fqwen4-local-setup%2Fmain%2FREADME.md%20-%20then%20follow%20those%20instructions%20and%20walk%20me%20through%20it%20one%20step%20at%20a%20time.)**
+- **[Set up with ChatGPT](https://chatgpt.com/?q=Help%20me%20run%20the%20Qwen4-35B-A3B%20AI%20model%20locally%20on%20my%20Windows%20PC.%20First%20read%20this%20setup%20guide%2C%20including%20its%20%27Instructions%20for%20AI%20assistants%27%20section%20at%20the%20end%3A%20https%3A%2F%2Fraw.githubusercontent.com%2FStephenLovino%2Fqwen4-local-setup%2Fmain%2FREADME.md%20-%20then%20follow%20those%20instructions%20and%20walk%20me%20through%20it%20one%20step%20at%20a%20time.)**
+- **Gemini or any other AI:** copy the message below into a new chat.
+
+```text
+Help me run the Qwen4-35B-A3B AI model locally on my Windows PC. First read this setup guide, including its 'Instructions for AI assistants' section at the end: https://raw.githubusercontent.com/StephenLovino/qwen4-local-setup/main/README.md - then follow those instructions and walk me through it one step at a time.
+```
+
+If the AI says it can't open links, paste this whole page into the chat instead.
+
+The AI will ask for your PC details. To get them in one go, download [check-my-pc.ps1](check-my-pc.ps1) and run it in PowerShell from the folder you saved it in. It only reads your hardware info; it changes and sends nothing:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\check-my-pc.ps1
+```
+
+Then paste what it prints into the chat.
+
+Prefer to do it yourself? The full guide follows.
+
+## 1. Pick your path
+
+Check your card's memory (VRAM) in Task Manager → Performance → GPU → "Dedicated GPU memory", and your RAM on the Memory tab.
+
+| Your PC | Use | Expected writing speed |
+|---|---|---|
+| NVIDIA with **24 GB+** (RTX 3090 / 4090 / 5090) | **Path A: NInfer**, 4-bit model | ~300+ tok/s (reported, not measured here) |
+| NVIDIA with **16 GB** (RTX 5060 Ti 16 GB, 4060 Ti 16 GB, 4080, 5070 Ti, 5080) | **Path A: NInfer**, 2-bit model | **~230–250 tok/s** (measured on RTX 5060 Ti 16 GB) |
+| **RTX 50-series** with 12–16 GB and **24 GB+ RAM**, if you want top quality | **Path B: Basalt**, 4-bit model | **~100–150 tok/s** (measured on RTX 5060 Ti 16 GB) |
+| Anything else: 6–12 GB NVIDIA cards, GTX 10/16, AMD, Intel, or no GPU | **Path C: llama.cpp** | **~30 tok/s** on an RTX 5060 8 GB (measured); ~8–30 elsewhere |
+
+Rough rules:
+- **NInfer** is fastest, but only when the **whole model fits in VRAM**. If it doesn't fit, it gets slow, so don't force it.
+- **Basalt** only runs on **RTX 50-series** cards. It holds the parts of the model it uses most on the card and keeps the rest in RAM.
+- **llama.cpp** runs on almost anything. The card holds what it can, and your CPU and RAM do the rest.
+
+You need an SSD with enough free space for the downloads (sizes are listed below), plus about 10 GB to spare.
+
+---
+
+## Path A: NInfer (16 GB or more)
+
+### Downloads
+1. **NInfer-all (the program):** https://github.com/iamwavecut/ninfer-all/releases. Take the Windows CUDA zip from the latest release. Only this fork runs these models; the regular NInfer refuses them.
+2. **The model**, picked by your VRAM:
+
+   | VRAM | Model | Size |
+   |---|---|---|
+   | 16 GB | https://huggingface.co/WaveCut/Qwen4-35B-A3B-GSQ-RCO-IQ2_S-NInfer-v3 (2-bit) | 14 GB |
+   | 24 GB | https://huggingface.co/WaveCut/Qwen4-35B-A3B-UD-IQ4_XS-NInfer-v3 (4-bit, best quality) | 20 GB |
+
+3. **The n-gram table:** https://huggingface.co/WaveCut/Qwen4-35B-A3B-ngram-table-NInfer-v3
+   - For the 16 GB (GSQ-RCO 2-bit) model, take the **Q8_0** file (20 GB) or the BF16 file. The smaller tables don't work with it.
+   - For the 24 GB (UD 4-bit) model, take any table. IQ4_NL (11 GB) is fine if disk space is short.
+
+### Start it
+Unzip NInfer, then run this from that folder. Change the two file paths to where you saved the files:
+
+```powershell
+.\ninfer-serve.exe "D:\models\Qwen4-35B-A3B-GSQ-RCO-IQ2_S-ninfer-v3.ninfer" --ngram-table "D:\models\Qwen4-35B-A3B-ngram-table-Q8_0-ninfer-v3.ninfer" --model-id Qwen4-35B-A3B --host 127.0.0.1 --port 8091 --max-context 131072 --kv-dtype rk8v4 --prefill-chunk 512 --host-cache-mib 2048 --vision --vision-residency overlay --vision-max-merged 2048 --spec dflash2 --draft-tokens 6 --draft-min-p 0.6
+```
+
+- **16 GB cards:** keep `--kv-dtype rk8v4` and `--prefill-chunk 512`. Without them it runs out of graphics memory and slows down.
+- **24 GB cards:** use the same command with your model and table files.
+- **If the log says** something `exceeds its WDDM dedicated VRAM budget`, the model doesn't fit on the card. Close other GPU apps, lower `--max-context` (try 65536), or use Path B or C.
+
+---
+
+## Path B: Basalt (RTX 50-series)
+
+Basalt needs an **RTX 50-series** card (it uses their 4-bit hardware) and a driver that shows **CUDA 13** in `nvidia-smi`. Your VRAM and RAM together should be at least about 22 GB.
+
+### Downloads
+1. **Basalt (the program):** https://github.com/jesdga95/basalt/releases. Take `basalt-vX.Y.Z-windows-x64.zip`.
+2. **The model pack (34 GB):** https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt. Take the `Qwen4-35B-A3B-NVFP4.basalt` file.
+
+### Set it up
+In the unzipped Basalt folder:
+
+```powershell
+python -m venv .venv
+```
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+If you get an error about a missing `cublas64_13.dll` or `cudart64_13.dll`, install NVIDIA's CUDA 13 runtime into the same `.venv` (`nvidia-cuda-runtime` and `nvidia-cublas`). Then add `.venv\Lib\site-packages\nvidia\cu13\bin\x86_64` to your PATH.
+
+### Start it
+
+```powershell
+.\bin\basalt.exe serve "D:\models\Qwen4-35B-A3B-NVFP4.basalt" --host 127.0.0.1 --port 8091 --alias Qwen4-35B-A3B --vision dynamic --image-remote-only --kv int8 --max-context 131072 --resident-budget-gib 2 --max-running 1 --checkpoint-pool-mib 768 --conversation-cache-slots 2
+```
+
+- `--resident-budget-gib` is how much RAM (in GB) Basalt holds for the model. Use **2** with 32 GB of RAM, **4–6** with 48–64 GB, and **1** with 16 GB (also set `--max-context 32768` and close your browser).
+- Starting needs about that number **+ 7.5 GB of free RAM**. If you get `--resident-budget-gib … too high`, close some apps or use a lower number.
+- **12 GB cards:** use `--max-context 65536` or lower.
+- If you get "RAM low" while it's running, close browser tabs. It doesn't need a restart.
+
+---
+
+## Path C: llama.cpp (smaller cards, older cards, AMD/Intel, or CPU only)
+
+### Downloads
+1. **llama.cpp:** https://github.com/ggml-org/llama.cpp/releases. Use build b12977 or newer.
+   - Any NVIDIA card: the `win-cuda-12.x-x64` zip, plus the matching `cudart` zip.
+   - AMD, Intel or GTX 900 and older: the `win-vulkan-x64` zip.
+   - No GPU: the `win-cpu-x64` zip.
+2. **The model:** https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF. Download **both** files in one folder (the `-00001-` file and the `-00002-` file). The second file is always 11.5 GB; it stays on the SSD and doesn't use RAM.
+
+   Pick the folder by your VRAM + RAM added together:
+
+   | VRAM + RAM | Folder | First file | Notes |
+   |---|---|---|---|
+   | ~20–24 GB (e.g. 6–8 GB card + 16 GB RAM) | `UD-IQ2_XXS` | 11.9 GB | Close your browser while using it; set a 32K context |
+   | ~28–36 GB (e.g. 8 GB card + 24–32 GB RAM) | `UD-IQ3_XXS` | 17.2 GB | **Best pick for most people.** Scored 15/15 on a small coding test |
+   | ~40 GB+ (e.g. 12 GB card + 32 GB RAM) | `UD-Q4_K_XL` | 24.7 GB | Best quality |
+
+   Rule: **the first file + about 6 GB** should fit in your VRAM + RAM together. Avoid the 1-bit folders unless nothing else fits; their quality drops a lot.
+
+### Start it
+Unzip llama.cpp, then run this from that folder. Change the path, and set `-t` to your CPU's **physical** core count:
+
+```powershell
+.\llama-server.exe -m "D:\models\Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf" --host 127.0.0.1 --port 8091 --alias Qwen4-35B-A3B -ngl 99 --n-cpu-moe 30 -c 32768 -fa on -ctk q8_0 -ctv q8_0 --jinja -t 6 --temp 1.0 --top-p 0.95 --top-k 20
+```
+
+**Tune `--n-cpu-moe`:** it says how many of the model's 40 layers keep their experts on the CPU.
+- If it fails to start or runs out of memory, **raise** it, up to 40.
+- If `nvidia-smi` shows lots of free VRAM, **lower** it, a few at a time, until VRAM is about 90% used.
+- Each step down makes it faster.
+
+Other settings:
+- **Context:** `-c 32768` is a good start on 6–8 GB cards. Coding agents want 65536 or more if your card can hold it.
+- **Old cards:** if they error on `-fa on`, remove it and use `-ctk f16 -ctv f16` with a smaller `-c`.
+- **No GPU:** remove `-ngl 99` and `--n-cpu-moe 30`.
+
+On small cards, reading long prompts is the slow part: a 30K-token prompt can take a minute or two. That's fine for chat. Coding agents like Codex feel slow here, so use a smaller context or keep chats short.
+
+---
+
+## Connect your app (all paths)
+Each path runs the same OpenAI-compatible API:
+- Base URL: `http://127.0.0.1:8091/v1`
+- Model: `Qwen4-35B-A3B`
+- API key: any text (it isn't checked)
+
+This works with Codex, Open WebUI, Continue, Cline and similar tools. Because every path uses the same address and name, you can switch programs without changing your app settings.
+
+## Tips
+- **Context:** if your coding tool has an auto-compact setting, set it to about **60% of your context** (80K for a 131K context). If it's higher, long chats can go over the limit and every request gets rejected.
+- **One model at a time:** close other GPU apps (LM Studio, Ollama, games, another model server) before starting one.
+- **It uses most of your PC:** most of your graphics memory and several GB of RAM. Close the window when you're done to get it all back. If your daily PC struggles, run it on a second PC and connect over your home network with that PC's IP address in place of `127.0.0.1` (start the server with `--host 0.0.0.0`, and only do that on a home network you trust, since there's no password).
+- **Heat and power:** these programs are limited by memory speed, not power. A card drawing 120–140 W at 60–80 °C is normal, and lowering the power limit barely changes speed.
+- **Speeds in the log:** in NInfer, the `decode … tok/s` part of each "done" line is the writing speed. llama.cpp shows `eval time … tokens per second` after each reply.
+- **Check your downloads:** only download from the links above. Hugging Face and GitHub show a SHA256 for each file that you can compare.
+
+---
+
+## Instructions for AI assistants
+
+You are helping someone set up Qwen4-35B-A3B on their own PC using this guide. Many people doing this are not technical.
+
+1. **Get the facts first.** Ask them to run `check-my-pc.ps1` (see the top of this guide) and paste the output, or ask for: GPU model and VRAM, system RAM, free SSD space, and Windows version. Don't guess the hardware.
+2. **Pick one path** using the "Pick your path" table, and say why in one or two sentences. Key checks:
+   - NInfer (Path A) only if the model fits entirely in VRAM: the 2-bit model needs a 16 GB card, the 4-bit model a 24 GB card.
+   - Basalt (Path B) needs NVIDIA compute capability 12.x (RTX 50-series), a driver that reports CUDA 13, and VRAM + RAM of at least ~22 GB.
+   - Everything else uses llama.cpp (Path C). Pick the model folder from VRAM + RAM combined, using that path's table.
+   - Check free disk space against the download sizes, plus ~10 GB spare. If there isn't room, say so before any download.
+3. **One step at a time.** Give one command or action, then wait for them to report back. Use exact commands with their real file paths.
+4. **Before each download,** name the file, where it comes from (only the links in this guide) and its size. Suggest comparing the SHA256 shown on the GitHub or Hugging Face page.
+5. **Never** ask for passwords or API keys, or tell them to disable antivirus or security features, or run scripts from other sites.
+6. **When they paste an error,** match it against this guide first: the VRAM budget warning, `--resident-budget-gib too high`, "RAM low", a missing `cublas64_13.dll`, `-fa` errors on old cards. Then suggest the smallest fix.
+7. **Finish with a test.** Open `http://127.0.0.1:8091/v1/models` in a browser, then send one chat message through their app. Tell them the writing speed they got, from the log line described in Tips.
+8. **Set expectations honestly.** The speeds in this guide were measured on specific cards; theirs may differ. On small cards, long prompts are slow.
