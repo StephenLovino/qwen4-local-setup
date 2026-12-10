@@ -46,7 +46,7 @@ Your PC has two kinds of memory, and the model runs very differently depending o
 | Where to check | Task Manager → Performance → **GPU** → "Dedicated GPU memory" | Task Manager → Performance → **Memory** |
 
 **Goal: fit as much of the model in VRAM as you can.** Every part of the model that spills into RAM has to cross to the card while it writes, and that is what slows things down. Roughly:
-- **All in VRAM** (16 GB card, 2-bit model): **~230–250 tok/s**
+- **All in VRAM** (16 GB card, 2-bit model): **~240 tok/s on code, ~130–150 on prose and long chats**
 - **Mostly in VRAM, some in RAM** (12 GB card): **~70 tok/s**
 - **Mostly in RAM** (8 GB card): **~25–30 tok/s**
 
@@ -59,7 +59,7 @@ RAM is the backup. It lets smaller cards run the model at all, but it can't matc
 | VRAM | Example cards | RAM | Use | Where the model sits | Writing speed |
 |---|---|---|---|---|---|
 | **24 GB+** | RTX 3090, 4090, 5090 | 16 GB+ | **Path A: NInfer**, 4-bit | All in VRAM | ~300+ tok/s (reported, not measured here) |
-| **16 GB** | RTX 5060 Ti 16 GB, 4060 Ti 16 GB, 4080, 5070 Ti, 5080 | 16 GB+ | **Path A: NInfer**, 2-bit | All in VRAM | **~230–250 tok/s** (measured) |
+| **16 GB** | RTX 5060 Ti 16 GB, 4060 Ti 16 GB, 4080, 5070 Ti, 5080 | 16 GB+ | **Path A: NInfer**, 2-bit | All in VRAM | **~240 tok/s on code, ~130–150 on prose** (measured) |
 | **12 GB** | RTX 3060 12 GB, 4070, 5070 | **32 GB+** | **Path A: NInfer**, 2-bit, RAM mode | Mostly VRAM, rest in RAM | **~70 tok/s** (measured, 12 GB card simulated) |
 | **12–16 GB**, RTX 50 only | RTX 5070, 5060 Ti, 5070 Ti, 5080 | **24 GB+** | **Path B: Basalt**, 4-bit (full quality) | VRAM + RAM by design | **~100–150 tok/s** on 16 GB (measured); 12 GB not measured |
 | **8 GB** | RTX 3070, 4060, 5060 | 32 GB | **Path C: llama.cpp** + Unsloth model | Mostly in RAM | **~30 tok/s** (measured, real RTX 5060 8 GB); NInfer RAM mode ~24 (simulated) |
@@ -103,9 +103,10 @@ You need an SSD with enough free space for the downloads (sizes are listed below
 Unzip NInfer, then run this from that folder. Change the two file paths to where you saved the files:
 
 ```powershell
-.\ninfer-serve.exe "D:\models\Qwen4-35B-A3B-GSQ-RCO-IQ2_S-ninfer-v3.ninfer" --ngram-table "D:\models\Qwen4-35B-A3B-ngram-table-Q8_0-ninfer-v3.ninfer" --model-id Qwen4-35B-A3B --host 127.0.0.1 --port 8091 --max-context 131072 --kv-dtype rk8v4 --prefill-chunk 512 --host-cache-mib 2048 --vision --vision-residency overlay --vision-max-merged 2048 --spec dflash2 --draft-tokens 6 --draft-min-p 0.6
+.\ninfer-serve.exe "D:\models\Qwen4-35B-A3B-GSQ-RCO-IQ2_S-ninfer-v3.ninfer" --ngram-table "D:\models\Qwen4-35B-A3B-ngram-table-Q8_0-ninfer-v3.ninfer" --model-id Qwen4-35B-A3B --host 127.0.0.1 --port 8091 --max-context 131072 --kv-dtype rk8v4 --prefill-chunk 512 --host-cache-mib 2048 --vision --vision-residency overlay --vision-max-merged 2048 --spec mtp --draft-tokens 3
 ```
 
+- **Drafter:** `--spec mtp --draft-tokens 3` is the best all-round choice. On an RTX 5060 Ti 16 GB it measured ~133 tok/s on prose (DFlash2: ~107), ~150 after a 124K-token chat (DFlash2: ~92) and ~240 on code (DFlash2: ~249). For code-only use, `--spec dflash2 --draft-tokens 6 --draft-min-p 0.6` is a hair faster.
 - **16 GB cards:** keep `--kv-dtype rk8v4` and `--prefill-chunk 512`. Without them it runs out of graphics memory and slows down.
 - **24 GB cards:** use the same command with your model and table files.
 - **If the log says** something `exceeds its WDDM dedicated VRAM budget`, the model doesn't fit on the card. Close other GPU apps, lower `--max-context` (try 65536), or use the RAM mode below.
@@ -129,7 +130,7 @@ A real NInfer window on an RTX 5060 Ti 16 GB, serving Codex during a long coding
 ![NInfer server log while Codex is working](images/ninfer-log.png)
 
 How to read it:
-- **`throughput | 5.0s | decode 150 tok/s`** is the writing speed over the last 5 seconds. 130–170 tok/s is typical once a chat is long; short chats reach 230–250.
+- **`throughput | 5.0s | decode 150 tok/s`** is the writing speed over the last 5 seconds. About 130–170 tok/s is typical for prose and long chats; code reaches ~240.
 - **`req#64 done | … prompt 84,619 | … cache 83,489 (98.7%)`**: this request sent an 84K-token conversation, and 98.7% of it was reused from the previous turn, so the reply started in about a second (`TTFT 1.1s`).
 - **`prefill … tok/s`** is how fast it reads new prompt text.
 - **`mtp accepted 4,039/15,594`** counts the guessed-ahead (draft) tokens that were kept. This is what makes it fast.
