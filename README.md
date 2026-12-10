@@ -147,6 +147,7 @@ Measured on an RTX 5060 Ti 16 GB with the 2-bit model.
 - **Why more guesses isn't always better:** each wrong guess still costs work, and on this kind of model (a "mixture of
   experts") checking guesses wakes up extra parts of the model. Three short MTP guesses beat six DFlash2 guesses except on
   pure code.
+- **It depends on your card.** It's a big win when the whole model is in VRAM (16 GB+). On 12 GB it should still help, but that's not measured here. On **8 GB**, leave it off: other people's tests found it no faster or slower (see Path C).
 - **How to see it working:** the log line `mtp accepted 4,039/15,594` counts the guesses that were kept. A higher share
   means faster writing.
 
@@ -235,6 +236,7 @@ Other settings:
 - **Context:** `-c 32768` is a good start on 6–8 GB cards. Coding agents want 65536 or more if your card can hold it.
 - **Old cards:** if they error on `-fa on`, remove it and use `-ctk f16 -ctv f16` with a smaller `-c`.
 - **No GPU:** remove `-ngl 99` and `--n-cpu-moe 30`.
+- **Don't add MTP or another drafter on 8 GB cards.** Most of the model sits in RAM there, and checking drafted words pulls in extra parts from RAM. Owners of 8 GB RTX 4060 cards measured it as a wash or slower ([26.5 vs 28.3 tok/s](https://dev.to/8gblab/qwen4-35b-a3b-hits-3043-toks-on-8gb-vram-speculative-decoding-acceptance-rate-decided-it-1515), [51.2 vs 50.2 on Strata](https://dev.to/8gblab/qwen4-35b-a3b-hits-5122-toks-on-8gb-vram-the-official-strata-release-beat-the-pr-trial-49ed)).
 
 On small cards, reading long prompts is the slow part: a 30K-token prompt can take a minute or two. That's fine for chat. Coding agents like Codex feel slow here, so use a smaller context or keep chats short.
 
