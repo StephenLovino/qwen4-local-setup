@@ -123,6 +123,33 @@ The same files, but the model's "experts" live in RAM and the card keeps a cache
 - It locks about 7–10 GB of RAM. To leave more for your browser, add `--expert-host-mib 6144` (or another number in MB). Anything that doesn't fit is read from the SSD, which is slower.
 - `--max-context 32768` keeps memory use down. Try 65536 once it runs well.
 - **8 GB cards** can use this too, with `--expert-cache-mib 1024`, but it measured ~24 tok/s, a bit slower than llama.cpp. Path C is usually the better pick there.
+### Why it's so fast: the drafter (MTP)
+
+Normally a model writes one word (token) at a time, and each word means reading the model from memory again. A
+**drafter** guesses the next few words ahead. The model then checks all the guesses in a single pass and keeps the ones it
+agrees with. When the guesses are right, you get several words for the price of one. When they're wrong, nothing is lost:
+the model throws them away and writes the word itself, so **the answer is exactly the same as without a drafter**. Only the
+speed changes.
+
+Qwen4 comes with its own built-in drafter, called **MTP** ("multi-token prediction"). NInfer also offers a separate, bigger
+drafter called **DFlash2**. Which one is faster depends on what you're writing:
+
+| Drafter | Setting | Prose and chat | Long chat (124K) | Code |
+|---|---|---|---|---|
+| **MTP** (recommended) | `--spec mtp --draft-tokens 3` | **~133 tok/s** | **~150 tok/s** | ~240 tok/s |
+| DFlash2 | `--spec dflash2 --draft-tokens 6 --draft-min-p 0.6` | ~107 tok/s | ~92 tok/s | ~249 tok/s |
+| None | `--spec none` | slowest | slowest | slowest |
+
+Measured on an RTX 5060 Ti 16 GB with the 2-bit model.
+
+- **Why code is faster:** code is predictable (brackets, repeated names), so more guesses are right. Ordinary prose is
+  harder to guess.
+- **Why more guesses isn't always better:** each wrong guess still costs work, and on this kind of model (a "mixture of
+  experts") checking guesses wakes up extra parts of the model. Three short MTP guesses beat six DFlash2 guesses except on
+  pure code.
+- **How to see it working:** the log line `mtp accepted 4,039/15,594` counts the guesses that were kept. A higher share
+  means faster writing.
+
 ### What it looks like when it's working
 
 A real NInfer window on an RTX 5060 Ti 16 GB, serving Codex during a long coding session:
