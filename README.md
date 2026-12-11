@@ -343,6 +343,23 @@ Open WebUI, Continue, Cline, Roo, Zed, Jan, AnythingLLM and similar apps: add an
 - **It uses most of your PC:** most of your graphics memory and several GB of RAM. Close the window when you're done to get it all back. If your daily PC struggles, run it on a second PC and connect over your home network with that PC's IP address in place of `127.0.0.1` (start the server with `--host 0.0.0.0`, and only do that on a home network you trust, since there's no password).
 - **Speeds in the log:** in NInfer, the `decode … tok/s` part of each "done" line is the writing speed. llama.cpp shows `eval time … tokens per second` after each reply.
 - **Check your downloads:** only download from the links above. Hugging Face and GitHub show a SHA256 for each file that you can compare.
+- **Other apps can steal graphics memory:** Chrome, the Codex app and Windows itself all use some VRAM. If speed suddenly drops to ~10–30 tok/s while the GPU draws little power, the model got pushed partly into RAM. Close or adjust those apps and restart the model. Two lasting fixes: turn off **"Use graphics acceleration"** in Chrome, and in **Windows Settings → System → Display → Graphics** set Chrome and the Codex app to **Power saving** if your CPU has built-in graphics.
+
+## Speed dashboard (optional)
+
+![Speed dashboard: writing and reading speed, GPU temperature, model and GPU details, and what the same tokens would cost on paid APIs](images/dashboard.png)
+
+A small browser dashboard for NInfer, in the [`dashboard`](dashboard/) folder. It shows:
+- **Live:** writing (decode) and reading (prefill) speed, GPU temperature, power and VRAM, MTP draft acceptance, and a warning when the model spills out of VRAM or the GPU overheats.
+- **If you paid a cloud API for this:** your token use priced at Anthropic, OpenAI and DeepSeek list prices (checked 10 Dec 2026, so re-check them later).
+- **History:** per day and per month: tokens, estimated API cost, average speeds, peak temperature and GPU energy (kWh, with your own price per kWh).
+- **Chats:** one row per Codex chat, read from Codex's own logs on your PC: requests, tokens, peak context and estimated cost.
+
+**Run it:** you need Python 3.9 or newer, with nothing else to install. Download the `dashboard` folder, start NInfer, then double-click **`Speed dashboard.cmd`** (or run `python speed-dashboard.py`). It opens http://127.0.0.1:8099 in your browser. Keep its window open while you work; it only records history while it runs.
+
+- **It only reads:** NInfer's stats page, `nvidia-smi` and Windows' memory counters. It listens on your own PC only.
+- **Your history stays local** in `speed-dashboard-history.json` next to the script.
+- Made for NInfer on port 8091 and NVIDIA cards. It isn't tested with Basalt or llama.cpp.
 
 ## Is it safe for my GPU? (heat)
 
