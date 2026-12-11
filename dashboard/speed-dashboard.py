@@ -3,11 +3,14 @@
 # Usage: python speed-dashboard.py   (NInfer on 127.0.0.1:8091; edit NINFER below for another port)
 # Reads only: NInfer's /metrics on 127.0.0.1:8091, nvidia-smi, and Windows' GPU memory counters.
 # Serves the page on http://127.0.0.1:8099 (this PC only). Close the window to stop.
-import json, subprocess, threading, time, urllib.request, webbrowser
+import json, subprocess, sys, threading, time, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 NINFER = "http://127.0.0.1:8091/metrics"
 PORT = 8099
+DEMO = "--demo" in sys.argv   # show the example data in ./example-data (read-only) instead of your own history
+if DEMO:
+    PORT = 8097
 NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW: no console flashes
 
 state = {"ninfer": None, "gpu": None, "spill_mb": None, "history": [], "totals": None}
@@ -26,7 +29,23 @@ try:
     history_fresh = False
 except Exception:
     days, history_fresh = {}, True
+EXAMPLE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "example-data")
+if DEMO:
+    def _ex(name):
+        with open(os.path.join(EXAMPLE_DIR, name), encoding="utf-8") as f:
+            return json.load(f)
+    totals, days, history_fresh = _ex("totals.json"), _ex("history.json"), False
+    state["totals"] = totals
+    state["demo"] = _ex("info.json").get("banner", "Example data")
 DAY_KEYS = ("read", "reused", "written", "requests", "dsec", "psec")
+
+
+def today_rec():
+    # in demo mode the live readings go nowhere, so the example data stays as it is
+    if DEMO:
+        return {"read": 0, "reused": 0, "written": 0, "requests": 0, "dsec": 0.0, "psec": 0.0, "busy_sec": 0,
+                "temp_max": None}
+    return day_rec(time.strftime("%Y-%m-%d"))
 
 
 def day_rec(d):
@@ -85,6 +104,7 @@ def read_spill():
 def poller():
     prev, last_decode, last_prefill, last_accept = None, None, None, None
     seen, last_save = None, 0.0
+    tot = {"read": 0, "reused": 0, "written": 0} if DEMO else totals
     hseen, last_tick = None, None
     global history_fresh
     while True:
@@ -127,22 +147,22 @@ def poller():
             with lock:
                 for k, v in cur.items():
                     # first look: count this NInfer run's work only on the very first use (no totals file yet)
-                    base = seen[k] if seen else (0 if totals.get("fresh") else v)
-                    totals[k] += (v - base) if v >= base else v  # counter went down = NInfer restarted
+                    base = seen[k] if seen else (0 if tot.get("fresh") else v)
+                    tot[k] += (v - base) if v >= base else v  # counter went down = NInfer restarted
             seen = cur
-            totals.pop("fresh", None)
+            tot.pop("fresh", None)
             hcur = {"read": cur["read"], "reused": cur["reused"], "written": cur["written"],
                     "requests": g_("ninfer:requests_total"), "dsec": g_("llamacpp:tokens_predicted_seconds_total"),
                     "psec": g_("llamacpp:prompt_seconds_total")}
             with lock:
-                rec = day_rec(time.strftime("%Y-%m-%d"))
+                rec = today_rec()
                 for k, v in hcur.items():
                     base = hseen[k] if hseen else (0 if history_fresh else v)
                     rec[k] += (v - base) if v >= base else v
                 if g_("llamacpp:requests_processing") > 0:
                     rec["busy_sec"] += 1
             hseen, history_fresh = hcur, False
-            if time.time() - last_save > 30:
+            if not DEMO and time.time() - last_save > 30:
                 try:
                     with open(TOTALS_FILE, "w", encoding="utf-8") as f:
                         json.dump(totals, f)
@@ -158,7 +178,7 @@ def poller():
             prev = None
         with lock:
             if g and g.get("temp") is not None:
-                rec = day_rec(time.strftime("%Y-%m-%d"))
+                rec = today_rec()
                 rec["temp_max"] = max(rec["temp_max"] or 0, g["temp"])
                 if g.get("power") is not None:
                     wh = g["power"] * (time.time() - last_tick) / 3600 if last_tick else 0.0
@@ -278,7 +298,7 @@ class Handler(BaseHTTPRequestHandler):
             ctype = "application/json"
         elif self.path.startswith("/api"):
             with lock:
-                state["today"] = days.get(time.strftime("%Y-%m-%d"))
+                state["today"] = None if DEMO else days.get(time.strftime("%Y-%m-%d"))
                 body = json.dumps(state).encode()
             ctype = "application/json"
         elif self.path in ("/", "/index.html"):
@@ -333,6 +353,7 @@ tr.sel td{background:#1b2633}tr.click{cursor:pointer}tr.click:hover td{backgroun
 .i:hover .tip{display:block}.tip b{color:#fff}
 </style></head><body>
 <div class="top"><h1>Qwen4 local · speed monitor</h1><span id="phase" class="pill">connecting…</span><span id="sub" class="pill"></span><div class="tabs"><button class="tab on" id="t-live" onclick="view('live')">Live</button><button class="tab" id="t-hist" onclick="view('hist')">History</button><button class="tab" id="t-chats" onclick="view('chats')">Chats</button></div></div>
+<div id="demo" style="display:none;margin:-4px 0 14px;padding:10px 14px;border-radius:10px;background:#1b2633;border:1px solid #2c4a6b;color:#cfe3ff;font-size:13px"></div>
 <div id="live">
 <div class="grid">
  <div class="card"><h2>Writing speed (decode)<span class="i">i<span class="tip"><b>How fast the model writes its reply</b>, in tokens per second (1 token ≈ ¾ of a word). This is how fast text streams in once it starts.<br><br>Example (RTX 5060 Ti 16 GB, 2-bit model, MTP): <b>~130–180</b> on explanations and thinking, <b>200–245</b> on code and tool calls. Much lower than your usual can mean VRAM spill.<br><br><b>Hosted AI for comparison</b> (rough, varies by provider and load):<br>• Big frontier models (top ChatGPT / Claude / Gemini tiers): <b>~40–100 tok/s</b><br>• Fast "mini / flash" tiers: <b>~100–250 tok/s</b><br>• Special speed hardware (Groq, Cerebras): <b>500–2,000+</b><br>So writing here is as fast as or faster than most big hosted models.<br><br>Faded = nothing writing right now; it shows the last reply.</span></span></h2><svg class="gauge" viewBox="0 0 200 130" id="g-decode"></svg><div class="sub" id="decode-sub"></div></div>
@@ -348,7 +369,7 @@ tr.sel td{background:#1b2633}tr.click{cursor:pointer}tr.click:hover td{backgroun
 </div>
 <div id="chats" style="display:none">
  <div class="mnav"><span style="color:var(--dim);font-size:13px">Price as:</span><select id="psel2" onchange="PSEL=+this.value;localStorage.setItem('psel',PSEL);drawChats()" style="background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:13px 'Segoe UI'"></select>
-  <label style="color:var(--dim);font-size:13px;margin-left:14px"><input type="checkbox" id="onlyLocal" checked onchange="drawChats()"> local model only</label>
+  <label style="color:var(--dim);font-size:13px;margin-left:14px"><input type="checkbox" id="onlyLocal" checked onchange="drawChats()"> local model only</label><label style="color:var(--dim);font-size:13px;margin-left:14px" title="Replace chat titles and project names, e.g. before sharing a screenshot"><input type="checkbox" id="hideNames" onchange="localStorage.setItem('hideNames',this.checked?1:0);drawChats()"> hide names</label>
   <select id="crange" onchange="drawChats()" style="background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:13px 'Segoe UI';margin-left:10px"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="0">All time</option></select>
   <span class="i">i<span class="tip"><b>One row per Codex chat</b>, read from Codex's own session logs (~/.codex/sessions). These count every request the way an API bills it: the whole conversation is sent each time, and the repeated part is <b>cached</b> (much cheaper).<br><br><b>New input</b> = prompt tokens not in cache. <b>Cached</b> = repeated prompt tokens. <b>Output</b> = replies + thinking (thinking shown in brackets).<br><b>Peak context</b> = the largest single request; 131K is the local limit.<br><br>Includes chats from before the dashboard existed. Updates every 30 s.</span></span></div>
  <div class="tiles" id="ctiles"></div>
@@ -398,6 +419,7 @@ function chart(hist){
 }
 async function tick(){
   let s;try{s=await (await fetch("/api",{cache:"no-store"})).json()}catch(e){$("phase").className="pill off";$("phase").textContent="dashboard stopped";return}
+  if(s.demo&&$("demo").style.display==="none"){$("demo").style.display="block";$("demo").textContent=s.demo;$("crange").value="0";if(CHATS)drawChats()}
   const n=s.ninfer,g=s.gpu,warn=[];
   if(!n){$("phase").className="pill off";$("phase").textContent="NInfer not running";$("sub").textContent="";}
   else{const p=n.phase;$("phase").className="pill "+(p==="writing"?"writing":p==="reading"?"reading":"");
@@ -459,9 +481,10 @@ function drawChats(){const ps=$("psel2");if(!ps.options.length)ps.innerHTML=PRIC
   $("ctiles").innerHTML=tile("Chats",fmt(list.length),`${fmt(tot.requests)} requests`)+tile(`Est. cost (${P[1]})`,"$"+fmt(cost(tot),2),`range $${fmt(allP[0][1],2)} (${allP[0][0]}) – $${fmt(allP.at(-1)[1],2)} (${allP.at(-1)[0]})`)+
     tile("New input",tk(tot.input-tot.cached),`${tk(tot.cached)} cached (${tot.input?fmt(tot.cached/tot.input*100):0}%)`)+tile("Output",tk(tot.output),`${tk(tot.reasoning)} of it thinking`);
   const dt=s=>s?new Date(s).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"–";
+  const HIDE=$("hideNames").checked,PJ={};let pn=0;const pname=c=>HIDE?(PJ[c.project]??=("Project "+String.fromCharCode(65+(pn++%26)))):c.project;
   $("ctable").innerHTML=`<tr><th>Chat</th><th>Project</th><th>Last active</th><th>Requests</th><th>New input</th><th>Cached</th><th>Output (thinking)</th><th>Peak context</th><th>Est. cost</th></tr>`+
-   (list.length?list.map(c=>{const pk=c.peak_ctx,lim=131072,col=pk>lim*0.9?"#ff6b6b":pk>lim*0.7?"#f2c94c":"inherit";
-     return `<tr><td style="max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${(c.title||"").replace(/"/g,"&quot;")}">${(c.title||"").replace(/</g,"&lt;")}${(c.model||"").includes("local-qwen4")?"":` <span style="color:var(--dim);font-size:11px">${(c.model||"").replace(/</g,"&lt;")}</span>`}</td><td>${c.project.replace(/</g,"&lt;")}</td><td>${dt(c.last)}</td><td>${fmt(c.requests)}</td><td>${tk(c.input-c.cached)}</td><td>${tk(c.cached)}</td><td>${tk(c.output)} (${tk(c.reasoning)})</td><td style="color:${col}">${tk(pk)}</td><td>$${fmt(cost(c),2)}</td></tr>`}).join("")
+   (list.length?list.map((c,ci)=>{const ttl=HIDE?`Chat ${ci+1}`:(c.title||"");const pk=c.peak_ctx,lim=131072,col=pk>lim*0.9?"#ff6b6b":pk>lim*0.7?"#f2c94c":"inherit";
+     return `<tr><td style="max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${ttl.replace(/"/g,"&quot;")}">${ttl.replace(/</g,"&lt;")}${(c.model||"").includes("local-qwen4")?"":` <span style="color:var(--dim);font-size:11px">${(c.model||"").replace(/</g,"&lt;")}</span>`}</td><td>${pname(c).replace(/</g,"&lt;")}</td><td>${dt(c.last)}</td><td>${fmt(c.requests)}</td><td>${tk(c.input-c.cached)}</td><td>${tk(c.cached)}</td><td>${tk(c.output)} (${tk(c.reasoning)})</td><td style="color:${col}">${tk(pk)}</td><td>$${fmt(cost(c),2)}</td></tr>`}).join("")
    :`<tr><td colspan="9" style="text-align:left;color:var(--dim)">No chats in this range.</td></tr>`);}
 function moveMonth(k){const [y,m]=MON.split("-").map(Number);const d=new Date(y,m-1+k,1);MON=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");drawHist()}
 async function loadHist(){try{HIST=await (await fetch("/api/history",{cache:"no-store"})).json()}catch(e){return}drawHist()}
@@ -498,6 +521,7 @@ function drawHist(){if(!HIST)return;
    mk.map(k=>{const s=sumDays(months[k]),[yy,mm]=k.split("-").map(Number);return `<tr class="click ${k===MON?"sel":""}" onclick="MON='${k}';drawHist()"><td>${new Date(yy,mm-1,1).toLocaleString(undefined,{month:"short",year:"numeric"})}</td><td>${s.days}</td><td>${tk(s.written)}</td><td>${tk(s.read)}</td><td>${fmt(s.requests)}</td><td>${hrs(s.busy_sec)}</td><td>${s.dsec?fmt(s.written/s.dsec):"–"}</td><td>${s.psec?fmt(s.read/s.psec):"–"}</td><td>${fmt(s.gpu_wh/1000,2)}</td><td>$${fmt(CUR(s),2)}</td><td>$${fmt(Math.min(...PRICES.map(P=>priceOf(P,s))),2)}</td></tr>`}).join("");
 }
 setInterval(()=>{if(VIEW==="hist")loadHist();if(VIEW==="chats")loadChats()},30000);
+{const q=new URLSearchParams(location.search);$("hideNames").checked=q.get("hide")==="1"||localStorage.getItem("hideNames")==="1";const tb=q.get("tab");if(tb==="history")view("hist");else if(tb==="chats")view("chats");}
 tick();setInterval(tick,1000);addEventListener("resize",()=>tick());
 </script></body></html>"""
 
@@ -505,7 +529,11 @@ tick();setInterval(tick,1000);addEventListener("resize",()=>tick());
 if __name__ == "__main__":
     threading.Thread(target=poller, daemon=True).start()
     threading.Thread(target=spill_poller, daemon=True).start()
-    threading.Thread(target=chats_poller, daemon=True).start()
+    if DEMO:
+        with open(os.path.join(EXAMPLE_DIR, "chats.json"), encoding="utf-8") as f:
+            chats_state["list"], chats_state["scanned"] = json.load(f), time.time()
+    else:
+        threading.Thread(target=chats_poller, daemon=True).start()
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:

@@ -360,6 +360,9 @@ A small browser dashboard for NInfer, in the [`dashboard`](dashboard/) folder. I
 - **It only reads:** NInfer's stats page, `nvidia-smi` and Windows' memory counters. It listens on your own PC only.
 - **Your history stays local** in `speed-dashboard-history.json` next to the script.
 - Made for NInfer on port 8091 and NVIDIA cards. It isn't tested with Basalt or llama.cpp.
+- **Sharing a screenshot of yours?** Tick **hide names** on the Chats tab first. It replaces your chat titles and project names.
+
+**See my real numbers:** double-click **`Speed dashboard - example data.cmd`** (or run `python speed-dashboard.py --demo`). It opens http://127.0.0.1:8097 with my actual usage from the setup in this guide: RTX 5060 Ti 16 GB, NInfer 2-bit + MTP, Codex, about 6.5 hours of the model working over Dec 10–11, 2026. Open the **History** and **Chats** tabs for per-day totals, average speeds, peak temperature, GPU energy and per-chat token use and estimated API cost. Chat titles and project names were removed. It's read-only, runs beside your own dashboard and doesn't need NInfer running. The data is in [`dashboard/example-data`](dashboard/example-data/).
 
 ## Is it safe for my GPU? (heat)
 
