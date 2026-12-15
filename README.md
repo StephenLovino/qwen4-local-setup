@@ -347,14 +347,22 @@ Stop it with `strata launch --stop`.
 
 ---
 
-## Swift: the same model, with less thinking
+## Swift: a version trained to think less
 
-[Swift](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B) is UkisAI's version of Qwen4-35B-A3B, trained to think for a shorter time before it answers. It writes at about the same speed, but you wait less because there are fewer thinking words. UkisAI reports about half the thinking tokens (54% fewer, median) with slightly better scores than the original. Those are the maker's own numbers.
+[Swift](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B) is UkisAI's version of Qwen4-35B-A3B, trained to think for a shorter time before it answers. UkisAI reports about half the thinking tokens (54% fewer, median) with slightly better scores than the original. Those are the maker's own numbers.
 
-In a very small test here (4 easy tasks, highest effort), Swift used about 480 thinking tokens where the original used about 940, and both got 4/4. Use it for harder questions where you want thinking turned on.
+**In tests here, the saving was much smaller.** Both models ran on Basalt 0.7.3 at the highest effort (`xhigh`), on the RTX 5060 Ti 16 GB. Five harder math and coding questions, three tries each:
 
-- **Basalt (simplest):** download `Swift-Qwen4-35B-A3B-NVFP4.basalt` (34 GB) from [ukisai/Swift-Qwen4-35B-A3B-Basalt](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-Basalt) and use it in the Path B command in place of the normal file. This pack hasn't been tested here. Leave out `--ple-io ram` from UkisAI's example if you have 32 GB of RAM or less, because it locks another 10.7 GiB.
-- **Strata:** the files are at [ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF). This is what was tested, but it needed manual preparation, so it's for advanced users. In Strata's own list, "Swift 1.5" is a **different, much bigger** model.
+| | Swift | Original |
+|---|---|---|
+| Correct | 15/15 | 14/15 |
+| Average length (thinking + answer) | 3,459 tokens | 3,668 tokens |
+| Total time | 243 s | 253 s |
+
+On four easy questions, Swift's answers were longer than the original's (294 tokens on average, against 189). An earlier four-question test on Strata went the other way, with Swift using about half the thinking. These are all small tests, so try it on your own work. The original is fine for everyday use, and Swift is worth a try for harder questions.
+
+- **Basalt (simplest, tested):** download `Swift-Qwen4-35B-A3B-NVFP4.basalt` (34 GB) from [ukisai/Swift-Qwen4-35B-A3B-Basalt](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-Basalt) and use it in the Path B command in place of the normal file. It ran at about the same speed as the original: ~270–280 tok/s on code and ~125 on prose once warmed up. Leave out `--ple-io ram` from UkisAI's example if you have 32 GB of RAM or less, because it locks another 10.7 GiB.
+- **Strata:** the files are at [ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF). This also worked here, but it needed manual preparation, so it's for advanced users. In Strata's own list, "Swift 1.5" is a **different, much bigger** model.
 
 ---
 
