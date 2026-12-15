@@ -10,12 +10,12 @@ Qwen4-35B-A3B is a 35B "mixture of experts" model, and only about 3B of it works
 
 Open one of these. The chat starts with a message that points the AI at this guide; press Enter to send it:
 
-- **[Set up with Claude](https://claude.ai/new?q=Help%20me%20run%20the%20Qwen4-35B-A3B%20AI%20model%20locally%20on%20my%20Windows%20PC.%20First%20read%20this%20setup%20guide%2C%20including%20its%20%27Instructions%20for%20AI%20assistants%27%20section%20at%20the%20end%3A%20https%3A%2F%2Fraw.githubusercontent.com%2FStephenLovino%2Fqwen4-local-setup%2Fmain%2FREADME.md%20-%20then%20follow%20those%20instructions%20and%20walk%20me%20through%20it%20one%20step%20at%20a%20time.)**
-- **[Set up with ChatGPT](https://chatgpt.com/?q=Help%20me%20run%20the%20Qwen4-35B-A3B%20AI%20model%20locally%20on%20my%20Windows%20PC.%20First%20read%20this%20setup%20guide%2C%20including%20its%20%27Instructions%20for%20AI%20assistants%27%20section%20at%20the%20end%3A%20https%3A%2F%2Fraw.githubusercontent.com%2FStephenLovino%2Fqwen4-local-setup%2Fmain%2FREADME.md%20-%20then%20follow%20those%20instructions%20and%20walk%20me%20through%20it%20one%20step%20at%20a%20time.)**
+- **[Set up with Claude](https://claude.ai/new?q=Help%20me%20run%20the%20Qwen4-35B-A3B%20AI%20model%20locally%20on%20my%20PC.%20First%20read%20this%20setup%20guide%2C%20including%20its%20%27Instructions%20for%20AI%20assistants%27%20section%20at%20the%20end%3A%20https%3A%2F%2Fraw.githubusercontent.com%2FStephenLovino%2Fqwen4-local-setup%2Fmain%2FREADME.md%20-%20then%20follow%20those%20instructions%20and%20walk%20me%20through%20it%20one%20step%20at%20a%20time.)**
+- **[Set up with ChatGPT](https://chatgpt.com/?q=Help%20me%20run%20the%20Qwen4-35B-A3B%20AI%20model%20locally%20on%20my%20PC.%20First%20read%20this%20setup%20guide%2C%20including%20its%20%27Instructions%20for%20AI%20assistants%27%20section%20at%20the%20end%3A%20https%3A%2F%2Fraw.githubusercontent.com%2FStephenLovino%2Fqwen4-local-setup%2Fmain%2FREADME.md%20-%20then%20follow%20those%20instructions%20and%20walk%20me%20through%20it%20one%20step%20at%20a%20time.)**
 - **Gemini or any other AI:** copy the message below into a new chat.
 
 ```text
-Help me run the Qwen4-35B-A3B AI model locally on my Windows PC. First read this setup guide, including its 'Instructions for AI assistants' section at the end: https://raw.githubusercontent.com/StephenLovino/qwen4-local-setup/main/README.md - then follow those instructions and walk me through it one step at a time.
+Help me run the Qwen4-35B-A3B AI model locally on my PC. First read this setup guide, including its 'Instructions for AI assistants' section at the end: https://raw.githubusercontent.com/StephenLovino/qwen4-local-setup/main/README.md - then follow those instructions and walk me through it one step at a time.
 ```
 
 If the AI says it can't open links, paste this whole page into the chat instead.
@@ -28,11 +28,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\check-my-pc.ps1
 
 Then paste what it prints into the chat.
 
+On **Linux**, paste the output of these instead:
+
+```bash
+nvidia-smi; free -h; df -h ~
+```
+
 Prefer to do it yourself? The full guide follows.
 
 ## 1. Pick your path
 
+**Short version for a 16 GB card and 32 GB of RAM:** use **Basalt** (Path B) if you have an RTX 50-series card, or **Strata** (Path D) if you don't, or if you mostly write prose. If RAM is tight, use **NInfer** (Path A), which keeps the whole model on the card. Test them on your own PC; the differences depend on your hardware.
+
 ![Which path is mine?](images/pick-your-path.png)
+
+*The picture was made before Strata was added. See the table below for all four paths.*
 
 ### VRAM vs RAM: why it matters
 
@@ -50,7 +60,7 @@ Your PC has two kinds of memory, and the model runs very differently depending o
 - **Mostly in VRAM, some in RAM** (12 GB card): **~70 tok/s**
 - **Mostly in RAM** (8 GB card): **~25–30 tok/s**
 
-RAM is the backup. It lets smaller cards run the model at all, but it can't match VRAM speed. That's also why the guide uses a 2-bit model on 16 GB cards: it's a little less precise than 4-bit, but it fits entirely in VRAM and runs about 1.5x faster.
+RAM is the backup. It lets smaller cards run the model at all, but it can't match VRAM speed. That's also why the guide uses a 2-bit model on 16 GB cards: it's a little less precise than 4-bit, but it fits entirely in VRAM. Basalt 0.7.3 has since closed most of that speed gap on RTX 50 cards: it runs a 4-bit model from VRAM + RAM and is faster on code, in exchange for about 7 GB of RAM.
 
 > **Shared GPU memory doesn't count.** Task Manager also shows "Shared GPU memory". That's just RAM the card can borrow, at RAM speed. Only "Dedicated GPU memory" is VRAM.
 
@@ -61,7 +71,8 @@ RAM is the backup. It lets smaller cards run the model at all, but it can't matc
 | **24 GB+** | RTX 3090, 4090, 5090 | 16 GB+ | **Path A: NInfer**, 4-bit | All in VRAM | ~300+ tok/s (reported, not measured here) |
 | **16 GB** | RTX 5060 Ti 16 GB, 4060 Ti 16 GB, 4080, 5070 Ti, 5080 | 16 GB+ | **Path A: NInfer**, 2-bit | All in VRAM | **~240 tok/s on code, ~130–150 on prose** (measured) |
 | **12 GB** | RTX 3060 12 GB, 4070, 5070 | **32 GB+** | **Path A: NInfer**, 2-bit, RAM mode | Mostly VRAM, rest in RAM | **~70 tok/s** (measured, 12 GB card simulated) |
-| **12–16 GB**, RTX 50 only | RTX 5070, 5060 Ti, 5070 Ti, 5080 | **24 GB+** | **Path B: Basalt**, 4-bit (full quality) | VRAM + RAM by design | **~100–150 tok/s** on 16 GB (measured); 12 GB not measured |
+| **12–16 GB**, RTX 50 only | RTX 5070, 5060 Ti, 5070 Ti, 5080 | **24 GB+** | **Path B: Basalt**, 4-bit | VRAM + RAM by design | **~275–295 tok/s on code, ~115–130 on prose** on 16 GB (measured, 0.7.3); 12 GB not measured |
+| **12–16 GB** | RTX 4060 Ti 16 GB, 4080, 5060 Ti 16 GB | **32 GB** | **Path D: Strata**, ~3-bit | VRAM + RAM by design | **~140 tok/s on prose, ~175–200 on code** on an RTX 5060 Ti 16 GB (measured); other cards not measured |
 | **8 GB** | RTX 3070, 4060, 5060 | 32 GB | **Path C: llama.cpp** + Unsloth model | Mostly in RAM | **~30 tok/s** (measured, real RTX 5060 8 GB); NInfer RAM mode ~24 (simulated) |
 | **6 GB or less**, or no NVIDIA card | GTX 10/16, AMD, Intel, laptops, CPU only | 16 GB+ | **Path C: llama.cpp** (or the Unsloth app) | Mostly or all in RAM | ~8–30 tok/s (estimate, depends on CPU and RAM) |
 
@@ -76,10 +87,26 @@ Examples:
 Rough rules:
 - **NInfer** is fastest when the whole model fits in VRAM (16 GB+). With 12 GB plus 32 GB of RAM it still does well, keeping the most-used parts on the card and the rest in RAM. On 8 GB the RAM traffic slows it down to llama.cpp speed.
 - **Windows lets a graphics card lock about half your RAM, minus 4 GB.** That's why NInfer's RAM mode needs 32 GB: with 16 GB of RAM it would read from the SSD and get slow.
-- **Basalt** only runs on **RTX 50-series** cards. It's built to keep the most-used parts on the card and the rest in RAM, and it gives full 4-bit quality.
-- **llama.cpp** runs on almost anything, but it's the slowest of the three on NVIDIA cards that can run NInfer. **Unsloth** makes the best small models for it, and its free Unsloth app runs the same models in a chat window.
+- **Basalt** only runs on **RTX 50-series** cards. It's built to keep the most-used parts on the card and the rest in RAM, and it runs a 4-bit model.
+- **Strata** also splits the model between the card and RAM, and runs on many more cards. It has a desktop app and a guided setup for Windows, Linux and Mac.
+- **llama.cpp** runs on almost anything, but it's the slowest of the four on NVIDIA cards that can run the others. **Unsloth** makes the best small models for it, and its free Unsloth app runs the same models in a chat window.
 
-**Measured how:** speeds marked "measured" were tested on an RTX 5060 Ti 16 GB with 31 GB RAM. The 8 GB and 12 GB NInfer numbers come from the same card, limited to what an 8 GB or 12 GB card holds. The llama.cpp 8 GB number is from a real RTX 5060 8 GB. Your speed may differ.
+**Measured how:** speeds marked "measured" were tested on an RTX 5060 Ti 16 GB with 31 GB RAM. The 8 GB and 12 GB NInfer numbers come from the same card, limited to what an 8 GB or 12 GB card holds. The llama.cpp 8 GB number is from a real RTX 5060 8 GB. The Basalt 0.7.3 and Strata numbers were measured on Linux, and the NInfer numbers on Windows. Your speed may differ.
+
+### Basalt vs Strata on the same PC
+
+Same RTX 5060 Ti 16 GB, same tests, 196K context, 8-bit context memory (`--kv int8`), Linux, December 2026:
+
+| Test | **Basalt 0.7.3** (4-bit) | **Strata 0.1.79** (IQ3_XXS, ~3-bit) |
+|---|---|---|
+| Writing prose | 116–128 tok/s | **139–140 tok/s** |
+| Writing code | **275–296 tok/s** | 175–198 tok/s |
+| Reading a 23K-token prompt | **~9,300 tok/s** (~3,500 on the first run) | ~3,200 tok/s |
+| Wait for the first word after a 93K-token prompt | **~11 s** | ~26 s |
+| Writing after that 93K prompt | 136–147 tok/s | 142 tok/s |
+| 15 small coding tasks | 15/15 in 11 s | 15/15 in 22 s |
+
+**In short:** Basalt is better for coding agents that keep re-reading big projects. Strata is a little faster for chat and prose. The coding tasks were easy, so 15/15 for both doesn't prove equal quality. This is one PC, so test yours.
 
 You need an SSD with enough free space for the downloads (sizes are listed below), plus about 10 GB to spare.
 
@@ -167,13 +194,13 @@ How to read it:
 
 ## Path B: Basalt (RTX 50-series)
 
-Basalt needs an **RTX 50-series** card (it uses their 4-bit hardware) and a driver that shows **CUDA 13** in `nvidia-smi`. Your VRAM and RAM together should be at least about 22 GB. It was measured on a 16 GB card. On 12 GB it should work with a smaller context (`--max-context 65536`), but that hasn't been measured. 8 GB cards haven't been tested; use Path C there.
+Basalt needs an **RTX 50-series** card (it uses their 4-bit hardware) and a driver that shows **CUDA 13** in `nvidia-smi`. Your VRAM and RAM together should be at least about 22 GB. It was measured on a 16 GB card, where it used about 12.5 GB of VRAM and 7 GB of RAM. On 12 GB it should work with a smaller context (`--max-context 65536`), but that hasn't been measured. 8 GB cards haven't been tested; use Path C there.
 
 ### Downloads
-1. **Basalt (the program):** https://github.com/jesdga95/basalt/releases. Take `basalt-vX.Y.Z-windows-x64.zip`.
+1. **Basalt (the program):** https://github.com/jesdga95/basalt/releases. Take `basalt-vX.Y.Z-windows-x64.zip`, or `basalt-vX.Y.Z-linux-x64.tar.gz` on Linux.
 2. **The model pack (34 GB):** https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt. Take the `Qwen4-35B-A3B-NVFP4.basalt` file.
 
-### Set it up
+### Set it up (Windows)
 In the unzipped Basalt folder:
 
 ```powershell
@@ -186,7 +213,7 @@ python -m venv .venv
 
 If you get an error about a missing `cublas64_13.dll` or `cudart64_13.dll`, install NVIDIA's CUDA 13 runtime into the same `.venv` (`nvidia-cuda-runtime` and `nvidia-cublas`). Then add `.venv\Lib\site-packages\nvidia\cu13\bin\x86_64` to your PATH.
 
-### Start it
+### Start it (Windows)
 
 ```powershell
 .\bin\basalt.exe serve "D:\models\Qwen4-35B-A3B-NVFP4.basalt" --host 127.0.0.1 --port 8091 --alias Qwen4-35B-A3B --vision dynamic --image-remote-only --kv int8 --max-context 131072 --resident-budget-gib 2 --max-running 1 --checkpoint-pool-mib 768 --conversation-cache-slots 2
@@ -197,11 +224,37 @@ If you get an error about a missing `cublas64_13.dll` or `cudart64_13.dll`, inst
 - **12 GB cards:** use `--max-context 65536` or lower.
 - If you get "RAM low" while it's running, close browser tabs. It doesn't need a restart.
 
+### Linux
+
+You need Python 3.12 or newer, an NVIDIA driver from the 580 series or newer, and a recent system (Ubuntu 24.04 or anything based on it; 22.04 is too old). In the unpacked Basalt folder:
+
+```bash
+python3 -m venv .venv
+```
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt nvidia-cuda-runtime nvidia-cublas
+```
+
+The last two packages are NVIDIA's CUDA 13 runtime (about 400 MB). Tell Basalt where they are, then start it:
+
+```bash
+export LD_LIBRARY_PATH="$(echo "$PWD"/.venv/lib/python3*/site-packages/nvidia/cu13/lib)"
+```
+
+```bash
+bin/basalt serve ~/models/Qwen4-35B-A3B-NVFP4.basalt --host 127.0.0.1 --port 8091 --alias Qwen4-35B-A3B --vision dynamic --kv int8 --max-context 131072
+```
+
+- If `python3 -m venv` fails, install it first: `sudo apt install python3-venv`.
+- On a 32 GB PC this left about 3–4 GB of RAM free at 196K context. If that's too tight, add `--resident-budget-gib 2`, as in the Windows command.
+- **Keep the model on an SSD.** Basalt reads part of it (a 10.7 GiB word table) from the drive while it works. A hard drive is too slow for this.
+
 ---
 
 ## Path C: llama.cpp + Unsloth models (8 GB or smaller cards, AMD/Intel, or CPU only)
 
-This is the path that runs on almost anything. It's slower than NInfer and Basalt, so use it when those don't fit your PC. It uses **Unsloth's "UD" (Dynamic) quants**, which kept their quality better than plain quants of the same size in testing.
+This is the path that runs on almost anything. It's slower than NInfer, Basalt and Strata, so use it when those don't fit your PC. It uses **Unsloth's "UD" (Dynamic) quants**, which kept their quality better than plain quants of the same size in testing.
 
 ### Downloads
 1. **llama.cpp:** https://github.com/ggml-org/llama.cpp/releases. Use build b12977 or newer.
@@ -250,6 +303,61 @@ If you just want to chat and don't need Codex or Hermes, [Unsloth Studio](https:
 
 ---
 
+## Path D: Strata (most NVIDIA cards; Windows, Linux and Mac)
+
+[Strata](https://github.com/Niko1221/Strata) keeps the most-used parts of the model on the card and the rest in RAM, like Basalt, but isn't limited to RTX 50 cards. It downloads the right engine for your card by itself. It was measured here on an RTX 5060 Ti 16 GB with 32 GB of RAM. Strata's own pages also list AMD Radeon, Intel Arc (Linux) and Apple Silicon; those weren't tested for this guide.
+
+### Easiest: the desktop app
+Get the installer for your system from the [latest release](https://github.com/Niko1221/Strata/releases/latest), open it, let it download the engine, then pick **Qwen4-35B-A3B** and a size.
+
+### Or the terminal
+Windows PowerShell (open a new terminal afterwards):
+
+```powershell
+irm -TimeoutSec 120 https://github.com/Niko1221/Strata/releases/latest/download/install.ps1 | iex
+```
+
+Linux or Mac:
+
+```bash
+curl -fsSL --connect-timeout 15 --max-time 120 https://github.com/Niko1221/Strata/releases/latest/download/install.sh -o install.sh && sh install.sh
+```
+
+These are the install commands from Strata's own guide. They download a script and run it, so use the desktop app if you'd rather not.
+
+See what it would download first. This changes nothing:
+
+```bash
+strata launch --family qwen4-35b-a3b --model gsq-rco-iq3_xxs --context 128k --port 8091 --plan
+```
+
+Then download and start it:
+
+```bash
+strata launch --family qwen4-35b-a3b --model gsq-rco-iq3_xxs --context 128k --port 8091 --yes --no-tui
+```
+
+Stop it with `strata launch --stop`.
+
+- **Always include `--model`.** Without it, Strata may pick a different and much bigger model (74 GB on the test PC).
+- **Disk:** about 40 GB to download, plus about 18 GB of files it prepares on your PC.
+- **RAM:** have about 17 GB free when it loads. Strata suggests 64 GB for this size, but it ran well with 32 GB here.
+- **12 GB cards:** try `--model compact` (28 GB download), which Strata makes for them. Not measured here.
+- **Model name:** Strata may use its own name instead of `Qwen4-35B-A3B`. Open http://127.0.0.1:8091/v1/models and use the name it shows in your app settings.
+
+---
+
+## Swift: the same model, with less thinking
+
+[Swift](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B) is UkisAI's version of Qwen4-35B-A3B, trained to think for a shorter time before it answers. It writes at about the same speed, but you wait less because there are fewer thinking words. UkisAI reports about half the thinking tokens (54% fewer, median) with slightly better scores than the original. Those are the maker's own numbers.
+
+In a very small test here (4 easy tasks, highest effort), Swift used about 480 thinking tokens where the original used about 940, and both got 4/4. Use it for harder questions where you want thinking turned on.
+
+- **Basalt (simplest):** download `Swift-Qwen4-35B-A3B-NVFP4.basalt` (34 GB) from [ukisai/Swift-Qwen4-35B-A3B-Basalt](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-Basalt) and use it in the Path B command in place of the normal file. This pack hasn't been tested here. Leave out `--ple-io ram` from UkisAI's example if you have 32 GB of RAM or less, because it locks another 10.7 GiB.
+- **Strata:** the files are at [ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B-GSQ-RCO-GGUF). This is what was tested, but it needed manual preparation, so it's for advanced users. In Strata's own list, "Swift 1.5" is a **different, much bigger** model.
+
+---
+
 ## Connect your app (all paths)
 
 ![How your apps reach the model](images/how-it-connects.png)
@@ -259,7 +367,7 @@ Each path runs the same OpenAI-compatible API:
 - Model: `Qwen4-35B-A3B`
 - API key: any text (it isn't checked)
 
-Because every path uses the same address and model name, you can switch programs without changing your app settings.
+Paths A, B and C use the same address and model name, so you can switch between them without changing your app settings. With Strata, check the model name first (see Path D).
 
 **Check that it's running first:** open http://127.0.0.1:8091/v1/models in your browser. It should list `Qwen4-35B-A3B`.
 
@@ -291,7 +399,7 @@ Codex only talks to OpenAI by default. [opencodex](https://github.com/lidge-jun/
    ```
 
    - The context window must match the server's `--max-context`. If you used a smaller context (for example `32768` on Path C), use that number here, and set the auto-compact value to about 60% of it.
-   - Only keep the `modelInputModalities` line (screenshots in Codex) when the model can see images: NInfer with `--vision`, or Basalt with `--vision dynamic`. Otherwise remove it.
+   - Only keep the `modelInputModalities` line (screenshots in Codex) when the model can see images: NInfer with `--vision`, Basalt with `--vision dynamic`, or Strata with its picture reader on (the default). Otherwise remove it.
 
 3. Load it into Codex:
 
@@ -339,11 +447,28 @@ Open WebUI, Continue, Cline, Roo, Zed, Jan, AnythingLLM and similar apps: add an
 
 ## Tips
 - **Context:** if your coding tool has an auto-compact setting, set it to about **60% of your context** (80K for a 131K context). If it's higher, long chats can go over the limit and every request gets rejected.
+- **How much context?** 128K–196K is a good range on a 16 GB card. All the main engines accept more, up to 1M, but context takes memory away from the model. In Basalt with `--kv int8` it costs about 1.5 GB at 128K, 2.3 GB at 196K, 6 GB at 512K and 12 GB at 1M. Filling it also means a longer wait for the first reply.
 - **One model at a time:** close other GPU apps (LM Studio, Ollama, games, another model server) before starting one.
+- **Use the same model in all your open chats.** If you use a tool that swaps models for you, two chats asking for different models make it keep unloading one to load the other. You'll see long waits or 503 errors.
 - **It uses most of your PC:** most of your graphics memory and several GB of RAM. Close the window when you're done to get it all back. If your daily PC struggles, run it on a second PC and connect over your home network with that PC's IP address in place of `127.0.0.1` (start the server with `--host 0.0.0.0`, and only do that on a home network you trust, since there's no password).
 - **Speeds in the log:** in NInfer, the `decode … tok/s` part of each "done" line is the writing speed. llama.cpp shows `eval time … tokens per second` after each reply.
 - **Check your downloads:** only download from the links above. Hugging Face and GitHub show a SHA256 for each file that you can compare.
 - **Other apps can steal graphics memory:** Chrome, the Codex app and Windows itself all use some VRAM. If speed suddenly drops to ~10–30 tok/s while the GPU draws little power, the model got pushed partly into RAM. Close or adjust those apps and restart the model. Two lasting fixes: turn off **"Use graphics acceleration"** in Chrome, and in **Windows Settings → System → Display → Graphics** set Chrome and the Codex app to **Power saving** if your CPU has built-in graphics.
+
+## PC lagging while the model loads or runs?
+
+Check **which drive the model is on**, not only the graphics card. These engines read tens of GB when they load, and Basalt and Strata keep reading small pieces while they work. If that's the same slow drive your system runs from, everything else has to wait.
+
+**What happened on the test PC:** the models and the swap file were on the same SATA SSD as the system (Linux). Moving both to a separate NVMe SSD cut Basalt's load time from 70–90 seconds to 20–32, and the desktop stopped freezing. The move also restarted everything and emptied a nearly full swap file, so not all of that came from the drive.
+
+What to try, in this order:
+1. **Free up RAM.** If RAM is full, the PC uses the drive as memory, and that's when it really lags. Close browser tabs, or use a smaller context.
+2. **Put the model on an NVMe SSD** if you have one, rather than a SATA SSD or a hard drive.
+3. **If your system drive is slow or nearly full, keep the model on a different drive.** With one fast NVMe that has free space, you probably don't need a second one.
+4. **Put the page file (Windows) or swap (Linux) on a fast drive too**, not on a hard drive.
+5. **On Linux, don't run models from a Windows (NTFS) drive.** Small reads on the test PC were about 8,000 per second from NTFS and 45,000 from a Linux (ext4) drive. Long prompts were read about 3 times faster after the move.
+
+**A busy CPU is normal** with Basalt and Strata. The parts of the model that don't fit on the card run on the CPU.
 
 ## Speed dashboard (optional)
 
@@ -359,7 +484,7 @@ A small browser dashboard for NInfer, in the [`dashboard`](dashboard/) folder. I
 
 - **It only reads:** NInfer's stats page, `nvidia-smi` and Windows' memory counters. It listens on your own PC only.
 - **Your history stays local** in `speed-dashboard-history.json` next to the script.
-- Made for NInfer on port 8091 and NVIDIA cards. It isn't tested with Basalt or llama.cpp.
+- Made for NInfer on port 8091 and NVIDIA cards. It isn't tested with Basalt, Strata or llama.cpp.
 - **Sharing a screenshot of yours?** Tick **hide names** on the Chats tab first. It replaces your chat titles and project names.
 
 **See my real numbers:** double-click **`Speed dashboard - example data.cmd`** (or run `python speed-dashboard.py --demo`). It opens http://127.0.0.1:8097 with my actual usage from the setup in this guide: RTX 5060 Ti 16 GB, NInfer 2-bit + MTP, Codex, about 6.5 hours of the model working over Dec 10–11, 2026. Open the **History** and **Chats** tabs for per-day totals, average speeds, peak temperature, GPU energy and per-chat token use and estimated API cost. Chat titles and project names were removed. It's read-only, runs beside your own dashboard and doesn't need NInfer running. The data is in [`dashboard/example-data`](dashboard/example-data/).
@@ -406,16 +531,19 @@ This guide is shared as-is, for information only, based on personal tests. Runni
 
 You are helping someone set up Qwen4-35B-A3B on their own PC using this guide. Many people doing this are not technical.
 
-1. **Get the facts first.** Ask them to run `check-my-pc.ps1` (see the top of this guide) and paste the output, or ask for: GPU model and VRAM, system RAM, free SSD space, and Windows version. Don't guess the hardware.
+1. **Get the facts first.** Ask them to run `check-my-pc.ps1` (see the top of this guide) and paste the output, or ask for: GPU model and VRAM, system RAM, free SSD space and what kind of drive it is, and their system (Windows or Linux, and version). On Linux, ask for `nvidia-smi`, `free -h` and `df -h` instead of the script. Don't guess the hardware.
 2. **Pick one path** using the "Pick your path" table, and say why in one or two sentences. Key checks:
    - Ask for **both** VRAM and RAM. NInfer (Path A): 16 GB+ cards run fully on the GPU; 12 GB cards need 32 GB+ RAM for its RAM mode (`--expert-residency host`). On 8 GB cards, NInfer and llama.cpp are about equal; default to llama.cpp.
    - Basalt (Path B) needs NVIDIA compute capability 12.x (RTX 50-series), a driver that reports CUDA 13, and VRAM + RAM of at least ~22 GB.
+   - Strata (Path D) suits 12–16 GB cards with 32 GB RAM that can't run Basalt, or people who want a desktop app. Always pass `--model`, and run `--plan` first to show the download size.
+   - Paths A and C are written for Windows. On Linux, prefer Basalt or Strata, which have Linux steps here.
    - Everything else uses llama.cpp with Unsloth's models (Path C). Pick the model folder from VRAM + RAM combined, using that path's table. If they only want to chat, the Unsloth app is the easiest option.
    - Check free disk space against the download sizes, plus ~10 GB spare. If there isn't room, say so before any download.
 3. **One step at a time.** Give one command or action, then wait for them to report back. Use exact commands with their real file paths.
 4. **Before each download,** name the file, where it comes from (only the links in this guide) and its size. Suggest comparing the SHA256 shown on the GitHub or Hugging Face page.
 5. **Never** ask for passwords or API keys, or tell them to disable antivirus or security features, or run scripts from other sites.
 6. **When they paste an error,** match it against this guide first: the VRAM budget warning, `--resident-budget-gib too high`, "RAM low", a missing `cublas64_13.dll`, `-fa` errors on old cards. Then suggest the smallest fix.
+   If they say the PC lags or freezes, go through the "PC lagging" section.
 7. **Connecting Codex or Hermes:** follow the "Connect your app" section. Always have them back up `config.json` / `config.yaml` before editing, and make the context numbers match the server's `--max-context`.
-8. **Finish with a test.** Open `http://127.0.0.1:8091/v1/models` in a browser, then send one chat message through their app. Tell them the writing speed they got, from the log line described in Tips.
+8. **Finish with a test.** Open `http://127.0.0.1:8091/v1/models` in a browser, then send one chat message through their app. If the log shows a writing speed, tell them what they got (see Tips).
 9. **Set expectations honestly.** The speeds in this guide were measured on specific cards; theirs may differ. On small cards, long prompts are slow.
