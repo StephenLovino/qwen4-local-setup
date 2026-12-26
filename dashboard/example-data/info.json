@@ -1,5 +1,5 @@
 {
- "banner": "Example data, read-only: the repo author's real usage with the setup in this guide (RTX 5060 Ti 16 GB, NInfer 2-bit + MTP, Codex), 2026-12-10 to 2026-12-11, about 6.5 h of the model busy. Chat titles and project names are removed. The Live tab shows your own PC.",
+ "exported": "2026-12-26",
  "card": "NVIDIA GeForce RTX 5060 Ti 16 GB",
- "exported": "2026-12-11"
+ "banner": "Example data, read-only: the guide author's real use of one PC (RTX 5060 Ti 16 GB) from 10 to 26 December 2026. Chat and project names are removed. The card's $485 is a shop price. Live speeds and temperatures are your own PC's."
 }

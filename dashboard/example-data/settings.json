@@ -1,0 +1,8 @@
+{
+ "cur": "USD",
+ "rate": 1.0,
+ "kwh": 0.2084,
+ "kwh_set": true,
+ "gpu": 485.0,
+ "plan_x": 5.0
+}

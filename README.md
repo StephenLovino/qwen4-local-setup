@@ -480,22 +480,36 @@ What to try, in this order:
 
 ## Speed dashboard (optional)
 
-![Speed dashboard: writing and reading speed, GPU temperature, model and GPU details, and what the same tokens would cost on paid APIs](images/dashboard.png)
+![The dashboard's Recap tab with example data: what the same work costs on an API, a subscription or this PC, and when the graphics card pays for itself](images/dashboard.png)
 
-A small browser dashboard for NInfer, in the [`dashboard`](dashboard/) folder. It shows:
-- **Live:** writing (decode) and reading (prefill) speed, GPU temperature, power and VRAM, MTP draft acceptance, and a warning when the model spills out of VRAM or the GPU overheats.
-- **If you paid a cloud API for this:** your token use priced at Anthropic, OpenAI and DeepSeek list prices (checked 10 Dec 2026, so re-check them later).
-- **History:** per day and per month: tokens, estimated API cost, average speeds, peak temperature and GPU energy (kWh, with your own price per kWh).
+A small browser dashboard for your local model, in the [`dashboard`](dashboard/) folder. It shows:
+- **Live:** writing (decode) and reading (prefill) speed, GPU temperature, power and VRAM, MTP draft acceptance, and a warning when the model spills out of VRAM or the GPU overheats. Below that: electricity, and the same tokens at Anthropic, OpenAI and DeepSeek list prices.
+- **Recap:** all your use at a glance: a calendar of busy days, what the work would cost on an API or a Claude or ChatGPT plan, and when your graphics card pays for itself.
+- **History:** per day and per month: tokens, estimated API cost, average speeds, peak temperature and electricity.
 - **Chats:** one row per Codex chat, read from Codex's own logs on your PC: requests, tokens, peak context and estimated cost.
 
-**Run it:** you need Python 3.9 or newer, with nothing else to install. Download the `dashboard` folder, start NInfer, then double-click **`Speed dashboard.cmd`** (or run `python speed-dashboard.py`). It opens http://127.0.0.1:8099 in your browser. Keep its window open while you work; it only records history while it runs.
+**Run it:** you need Python 3.9 or newer, with nothing else to install. Download the `dashboard` folder, start your model, then double-click **`Speed dashboard.cmd`** (on Linux: `python3 speed-dashboard.py`). It opens http://127.0.0.1:8099 in your browser. Keep its window open while you work; it only records while it runs.
 
-- **It only reads:** NInfer's stats page, `nvidia-smi` and Windows' memory counters. It listens on your own PC only.
-- **Your history stays local** in `speed-dashboard-history.json` next to the script.
-- Made for NInfer on port 8091 and NVIDIA cards. It isn't tested with Basalt, Strata or llama.cpp.
-- **Sharing a screenshot of yours?** Tick **hide names** on the Chats tab first. It replaces your chat titles and project names.
+**Set your own numbers first.** The page can't know these:
+- **Electricity price:** on the Live tab, click **Price per kWh**. It starts at $0.20, which is a guess. Use a whole bill, taxes included, divided by its kWh.
+- **Graphics card price:** on the Recap tab, enter what you paid.
+- **Currency:** pick it at the bottom left and type today's exchange rate.
 
-**See my real numbers:** double-click **`Speed dashboard - example data.cmd`** (or run `python speed-dashboard.py --demo`). It opens http://127.0.0.1:8097 with my actual usage from the setup in this guide: RTX 5060 Ti 16 GB, NInfer 2-bit + MTP, Codex, about 6.5 hours of the model working over Dec 10–11, 2026. Open the **History** and **Chats** tabs for per-day totals, average speeds, peak temperature, GPU energy and per-chat token use and estimated API cost. Chat titles and project names were removed. It's read-only, runs beside your own dashboard and doesn't need NInfer running. The data is in [`dashboard/example-data`](dashboard/example-data/).
+**What is estimated:**
+- **Electricity** is for the whole PC without the monitor. The graphics card reports its own power. The processor does too on Linux with an AMD chip that has built-in graphics; on other PCs it counts as 50 W. The rest is assumed. A plug-in power meter would show the true figure.
+- **Plans:** Anthropic and OpenAI don't publish how many tokens a plan includes. The page assumes 5 times the plan's price in API use. Click the number to change it.
+- **Prices** were checked on 26 Dec 2026 (DeepSeek and OpenAI's API: 10 Dec), before tax. Check them again later.
+- Paid models are not the same as your local one, so this compares price, not quality.
+
+**Good to know:**
+- **New in this version (26 Dec 2026):** the Recap tab, plans, payback and settings. I checked it with example data and simulated engines, not yet on Windows. If it doesn't work for you, [use the previous version](https://github.com/StephenLovino/qwen4-local-setup/tree/1b3014e/dashboard) and tell me in an issue.
+- **It only reads:** your engine's stats page, `nvidia-smi`, Codex's logs, and Windows' memory counters or Linux's power sensor and system log. It listens on your own PC only.
+- **Your history and settings stay local**, in `speed-dashboard-*.json` files next to the script.
+- **Another port or engine:** it looks for NInfer on port 8091. For another address, run `python speed-dashboard.py --metrics http://127.0.0.1:PORT/metrics`. It can also read the stats of Basalt and Strata. llama.cpp needs its `--metrics` option and shows fewer details; that one is only tested with made-up numbers.
+- The bill forecast needs Linux's system log, so it doesn't show on Windows.
+- **Sharing a screenshot of yours?** Tick **hide names** on the Recap or Chats tab first. It replaces your chat titles and project names.
+
+**See my real numbers:** double-click **`Speed dashboard - example data.cmd`** (or run `python speed-dashboard.py --demo`). It opens http://127.0.0.1:8097 with my actual use of one PC with an RTX 5060 Ti 16 GB from 10 to 26 December 2026: about 38 hours of the model working. Chat titles and project names were removed, and the card's $485 is a shop price. It's read-only, runs beside your own dashboard and doesn't need a model running. The data is in [`dashboard/example-data`](dashboard/example-data/).
 
 ## Is it safe for my GPU? (heat)
 
