@@ -453,6 +453,12 @@ Hermes uses a lot of context for its tools and memory. On small cards (Path C wi
 
 Open WebUI, Continue, Cline, Roo, Zed, Jan, AnythingLLM and similar apps: add an "OpenAI-compatible" provider with the base URL, model name and any API key from above. Set the context length to match the server's `--max-context`.
 
+## What's next?
+
+Your local AI is running. Now put it to work: make videos and images, clone your own voice, or code with no usage limits.
+
+**[Open the Local AI Playbook](https://stephenlovino.github.io/local-ai-playbook/)**
+
 ## Tips
 - **Context:** if your coding tool has an auto-compact setting, set it to about **60% of your context** (80K for a 131K context). If it's higher, long chats can go over the limit and every request gets rejected.
 - **How much context?** 128K–196K is a good range on a 16 GB card. All the main engines accept more, up to 1M, but context takes memory away from the model. In Basalt with `--kv int8` it costs about 1.5 GB at 128K, 2.3 GB at 196K, 6 GB at 512K and 12 GB at 1M. Filling it also means a longer wait for the first reply.
