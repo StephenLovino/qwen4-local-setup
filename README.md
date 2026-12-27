@@ -1,8 +1,8 @@
-# Run Qwen4-35B-A3B locally, for any graphics card
+# Run Qwen4-35B-A3B locally, on NVIDIA, AMD or a Mac
 
 ![Run Qwen4-35B-A3B on your own PC](images/hero.png)
 
-Qwen4-35B-A3B is a 35B "mixture of experts" model, and only about 3B of it works on each word. That makes it fast enough to run at home, even on modest cards. Which program to use depends on your graphics card.
+Qwen4-35B-A3B is a 35B "mixture of experts" model, and only about 3B of it works on each word. That makes it fast enough to run at home, even on modest cards. Which program to use depends on your graphics card, or on your Mac's memory.
 
 > In testing, it ran cooler than AAA gaming on the same PC (see [Is it safe for my GPU?](#is-it-safe-for-my-gpu-heat)). You use this guide at your own risk; see the [Disclaimer](#disclaimer).
 
@@ -34,15 +34,23 @@ On **Linux**, paste the output of these instead:
 nvidia-smi; free -h; df -h ~
 ```
 
+With an AMD card on Linux, use `lspci | grep -iE 'vga|display'` in place of `nvidia-smi`. On a **Mac**, paste this instead:
+
+```bash
+sysctl -n machdep.cpu.brand_string hw.memsize; sw_vers -productVersion; df -h ~
+```
+
 Prefer to do it yourself? The full guide follows.
 
 ## 1. Pick your path
 
 **Short version for a 16 GB card and 32 GB of RAM:** use **Basalt** (Path B) if you have an RTX 50-series card, or **Strata** (Path D) if you don't, or if you mostly write prose. If RAM is tight, use **NInfer** (Path A), which keeps the whole model on the card. Test them on your own PC; the differences depend on your hardware.
 
+**AMD Radeon card?** Go to [Path E](#path-e-polystrata-amd-radeon-cards). **Mac?** Go to [Path F](#path-f-mac-apple-silicon).
+
 ![Which path is mine?](images/pick-your-path.png)
 
-*The picture was made before Strata was added. See the table below for all four paths.*
+*The picture was made before Paths D, E and F were added. See the table below for all of them.*
 
 ### VRAM vs RAM: why it matters
 
@@ -74,9 +82,11 @@ RAM is the backup. It lets smaller cards run the model at all, but it can't matc
 | **12–16 GB**, RTX 50 only | RTX 5070, 5060 Ti, 5070 Ti, 5080 | **24 GB+** | **Path B: Basalt**, 4-bit | VRAM + RAM by design | **~275–295 tok/s on code, ~115–130 on prose** on 16 GB (measured, 0.7.3); 12 GB not measured |
 | **12–16 GB** | RTX 4060 Ti 16 GB, 4080, 5060 Ti 16 GB | **32 GB** | **Path D: Strata**, ~3-bit | VRAM + RAM by design | **~140 tok/s on prose, ~175–200 on code** on an RTX 5060 Ti 16 GB (measured); other cards not measured |
 | **8 GB** | RTX 3070, 4060, 5060 | 32 GB | **Path C: llama.cpp** + Unsloth model | Mostly in RAM | **~30 tok/s** (measured, real RTX 5060 8 GB); NInfer RAM mode ~24 (simulated) |
-| **6 GB or less**, or no NVIDIA card | GTX 10/16, AMD, Intel, laptops, CPU only | 16 GB+ | **Path C: llama.cpp** (or the Unsloth app) | Mostly or all in RAM | ~8–30 tok/s (estimate, depends on CPU and RAM) |
+| **8 GB or more, AMD** | RX 6600, 6700 XT, 7600 XT, 9070 XT | 24 GB+ (16 GB is tight) | **Path E: PolyStrata**, ~3-bit | VRAM + RAM by design | ~25–31 tok/s on an RX 6600, mostly ~67–83 on 12–16 GB cards, but one got 11 (reported by owners, not measured here) |
+| **Mac**, M1 or newer | MacBook, Mac mini, Mac Studio | 16 GB+ shared memory | **Path F: Strata's Mac app** | Shared memory, the rest read from the SSD | ~8–18 tok/s on 16–24 GB Macs (reported for PolyStrata, not measured here) |
+| **6 GB or less**, or any other card | GTX 10/16, Intel, older AMD, laptops, CPU only | 16 GB+ | **Path C: llama.cpp** (or the Unsloth app) | Mostly or all in RAM | ~8–30 tok/s (estimate, depends on CPU and RAM) |
 
-If you only have **16 GB of RAM**, use Path C whatever your card, unless your card has 16 GB+ of VRAM.
+If your PC only has **16 GB of RAM**, use Path C whatever your card, unless your card has 16 GB+ of VRAM. On AMD you can also try Path E with its smallest size.
 Examples:
 - **RTX 4070 12 GB + 32 GB RAM:** NInfer with part of the model in RAM, ~70 tok/s. Fast enough for Codex.
 - **RTX 5070 12 GB + 32 GB RAM:** the same NInfer setup (~70 tok/s, 2-bit), or Basalt for 4-bit quality.
@@ -89,9 +99,10 @@ Rough rules:
 - **Windows lets a graphics card lock about half your RAM, minus 4 GB.** That's why NInfer's RAM mode needs 32 GB: with 16 GB of RAM it would read from the SSD and get slow.
 - **Basalt** only runs on **RTX 50-series** cards. It's built to keep the most-used parts on the card and the rest in RAM, and it runs a 4-bit model.
 - **Strata** also splits the model between the card and RAM, and runs on many more cards. It has a desktop app and a guided setup for Windows, Linux and Mac.
+- **PolyStrata** is a separate project that uses Strata's engine for some models and its own for the rest, including this one. It's in this guide because owners of many AMD cards have posted their Qwen4 speeds with it.
 - **llama.cpp** runs on almost anything, but it's the slowest of the four on NVIDIA cards that can run the others. **Unsloth** makes the best small models for it, and its free Unsloth app runs the same models in a chat window.
 
-**Measured how:** speeds marked "measured" were tested on an RTX 5060 Ti 16 GB with 31 GB RAM. The 8 GB and 12 GB NInfer numbers come from the same card, limited to what an 8 GB or 12 GB card holds. The llama.cpp 8 GB number is from a real RTX 5060 8 GB. The Basalt 0.7.3 and Strata numbers were measured on Linux, and the NInfer numbers on Windows. Your speed may differ.
+**Measured how:** speeds marked "measured" were tested on an RTX 5060 Ti 16 GB with 31 GB RAM. The 8 GB and 12 GB NInfer numbers come from the same card, limited to what an 8 GB or 12 GB card holds. The llama.cpp 8 GB number is from a real RTX 5060 8 GB. The Basalt 0.7.3 and Strata numbers were measured on Linux, and the NInfer numbers on Windows. The AMD and Mac numbers come from other people's reports, linked in Paths E and F. Your speed may differ.
 
 ### Basalt vs Strata on the same PC
 
@@ -254,7 +265,7 @@ bin/basalt serve ~/models/Qwen4-35B-A3B-NVFP4.basalt --host 127.0.0.1 --port 809
 
 ## Path C: llama.cpp + Unsloth models (8 GB or smaller cards, AMD/Intel, or CPU only)
 
-This is the path that runs on almost anything. It's slower than NInfer, Basalt and Strata, so use it when those don't fit your PC. It uses **Unsloth's "UD" (Dynamic) quants**, which kept their quality better than plain quants of the same size in testing.
+This is the path that runs on almost anything. It's slower than NInfer, Basalt and Strata, so use it when those don't fit your PC. With an AMD card that has 8 GB or more, try [Path E](#path-e-polystrata-amd-radeon-cards) first and come back here if it gives you trouble. It uses **Unsloth's "UD" (Dynamic) quants**, which kept their quality better than plain quants of the same size in testing.
 
 ### Downloads
 1. **llama.cpp:** https://github.com/ggml-org/llama.cpp/releases. Use build b12977 or newer.
@@ -347,6 +358,93 @@ Stop it with `strata launch --stop`.
 
 ---
 
+## Path E: PolyStrata (AMD Radeon cards)
+
+[PolyStrata](https://github.com/simplexai-labs/PolyStrata) (MIT) keeps the most-used parts of the model on the card and the rest in RAM, like Strata. **None of this was tested for this guide**, because there's no AMD card here. These speeds come from owners:
+
+| Card | PC | Model size | Writing speed |
+|---|---|---|---|
+| [RX 6600 8 GB](https://github.com/simplexai-labs/PolyStrata/issues/583) | 16 GB RAM, Windows 11 | GSQ-RCO IQ3_XXS | 28–31 tok/s on code, 25–27 on prose, after tuning; 17–19 before |
+| [RX 6700 XT 12 GB](https://github.com/simplexai-labs/PolyStrata/pull/689) | 56 GB RAM, Linux | UD-Q4_K_XL | 67–71 tok/s |
+| [RX 6750 XT 12 GB](https://github.com/simplexai-labs/PolyStrata/issues/596) | 64 GB RAM, Windows 11 | UD-Q4_K_XL | 11–12 tok/s |
+| [RX 7600 XT 16 GB](https://github.com/simplexai-labs/PolyStrata/issues/702) | 31 GB RAM, Windows 11 | GSQ-RCO IQ2_S | ~70 tok/s |
+| [RX 9070 XT 16 GB](https://github.com/simplexai-labs/PolyStrata/issues/649) | 32 GB RAM, Windows 11 | UD-IQ4_XS | ~83 tok/s |
+
+Two similar 12 GB cards got 11 and 67 tok/s, so treat these as examples, not promises.
+
+### Before you start
+- **Disk:** about 37 GB for the model below, plus about 10 GB to spare. On Linux, setup may also add about 10 GB of AMD's ROCm software.
+- **RAM:** PolyStrata estimates 24 GB for this size. With 16 GB, pick `IQ2_S` (35 GB download).
+- **Driver:** update AMD Software: Adrenalin Edition on Windows. On Linux, the normal amdgpu driver is enough.
+
+### Set it up
+**Windows:** [download the project](https://github.com/simplexai-labs/PolyStrata/archive/refs/heads/main.zip), unzip it, open PowerShell in that folder and run:
+
+```powershell
+.\START-HERE.bat --family qwen4-gsq --model IQ3_XXS --context 32768 --port 8091
+```
+
+**Linux:**
+
+```bash
+sudo apt install build-essential git
+git clone https://github.com/simplexai-labs/PolyStrata && cd PolyStrata
+./setup.sh --family qwen4-gsq --model IQ3_XXS --context 32768 --port 8091
+```
+
+It asks a few questions, downloads the engine and the model, then starts the server. If it can't get a ready-made engine for your card, it offers to build one, which takes longer.
+
+- **Always include `--family` and `--model`.** Without them it offers a different model, about 70 GB.
+- **Start it again** by running `START-HERE.bat` or `./setup.sh`. Close its window to stop it.
+- **Model name:** open http://127.0.0.1:8091/v1/models and use the name it shows in your app settings.
+
+### If it's slow or it hangs
+- **Slow on an 8 GB card:** the RX 6600 owner went from about 18 to 26 tok/s by adding `"--ple-direct"` to the `"args"` list in the `strata-<model>.json` file that setup writes. Back that file up first, then restart. It reads part of the model straight from the drive, so use a fast NVMe SSD.
+- **Stuck on "reading the prompt":** another RX 6600 owner has an [open report](https://github.com/simplexai-labs/PolyStrata/issues/1176) of this with a 28K-token prompt. Restart it and try a shorter prompt.
+- **Still not working:** try the [Strata app](#path-d-strata-most-nvidia-cards-windows-linux-and-mac), which is easier to install. The same RX 6600 owner got about 19–26 tok/s with it, though Strata calls that card "unvalidated". Otherwise use llama.cpp's Vulkan build in [Path C](#path-c-llamacpp--unsloth-models-8-gb-or-smaller-cards-amdintel-or-cpu-only).
+
+---
+
+## Path F: Mac (Apple Silicon)
+
+You need an M1 or newer and macOS 15 or newer. Intel Macs can't run these engines. A Mac has one shared memory for everything, so the model competes with your browser and other apps. **None of this was tested for this guide.**
+
+| Your Mac's memory | What to use |
+|---|---|
+| **16–24 GB** | Strata's app with its **Compact** size. It runs, but slowly. Fine for short chats, not for big coding jobs |
+| **32 GB** | Strata's app with Compact, or PolyStrata |
+| **48 GB or more** | Any of the three below |
+
+**What speed to expect:** PolyStrata's own [picture-reading test](https://github.com/simplexai-labs/PolyStrata/blob/main/docs/models/qwen4.md) wrote at about 11–14 tok/s on an M4 with 16 GB, and about 8–18 on an M3 with 24 GB. The 150+ tok/s you may see quoted is from an M5 Ultra with 256 GB.
+
+### Easiest: the Strata app
+Get the `macos-arm64.dmg` from the [latest release](https://github.com/Niko1221/Strata/releases/latest), open it, then pick **Qwen4-35B-A3B** and **Compact**. The engine is already inside, so there's nothing to build. Strata says this model starts on a Mac with 16 GB.
+
+You can also use the terminal commands in [Path D](#path-d-strata-most-nvidia-cards-windows-linux-and-mac), with `--model compact`.
+
+### Or PolyStrata
+It may build its engine on your Mac first, which takes up to 15 minutes. Install Apple's tools once:
+
+```bash
+xcode-select --install
+```
+
+When that has finished:
+
+```bash
+git clone https://github.com/simplexai-labs/PolyStrata && cd PolyStrata
+./setup.sh --family qwen4-gsq --model IQ3_XXS --context 32768 --port 8091
+```
+
+This downloads about 37 GB. With 16 GB of memory, use `--model IQ2_S` and `--context 16384`.
+
+### Or MLX, for Macs with 48 GB or more
+MLX is Apple's own framework. It uses its own model files, so it can't open the GGUF files from the other paths, and Strata and PolyStrata can't open MLX files. The [4-bit MLX version](https://huggingface.co/mlx-community/Qwen4-35B-A3B-4bit) is a 32 GB download and used about 33 GB of memory in its maker's test, so it doesn't fit a 16, 24 or 32 GB Mac. There's also a [text-only version](https://huggingface.co/mlx-community/Qwen4-35B-A3B-4bit-text) of about the same size. Both pages tell you to install a test version of `mlx-lm`, so this route is for people who are comfortable with that.
+
+On a smaller Mac, a smaller model is often the better choice. This guide only covers Qwen4-35B-A3B.
+
+---
+
 ## Swift: a version trained to think less
 
 [Swift](https://huggingface.co/ukisai/Swift-Qwen4-35B-A3B) is UkisAI's version of Qwen4-35B-A3B, trained to think for a shorter time before it answers. UkisAI reports about half the thinking tokens (54% fewer, median) with slightly better scores than the original. Those are the maker's own numbers.
@@ -375,7 +473,7 @@ Each path runs the same OpenAI-compatible API:
 - Model: `Qwen4-35B-A3B`
 - API key: any text (it isn't checked)
 
-Paths A, B and C use the same address and model name, so you can switch between them without changing your app settings. With Strata, check the model name first (see Path D).
+Paths A, B and C use the same address and model name, so you can switch between them without changing your app settings. With Strata and PolyStrata, check the model name first (see Paths D, E and F).
 
 **Check that it's running first:** open http://127.0.0.1:8091/v1/models in your browser. It should list `Qwen4-35B-A3B`.
 
@@ -559,11 +657,13 @@ This guide is shared as-is, for information only, based on personal tests. Runni
 
 You are helping someone set up Qwen4-35B-A3B on their own PC using this guide. Many people doing this are not technical.
 
-1. **Get the facts first.** Ask them to run `check-my-pc.ps1` (see the top of this guide) and paste the output, or ask for: GPU model and VRAM, system RAM, free SSD space and what kind of drive it is, and their system (Windows or Linux, and version). On Linux, ask for `nvidia-smi`, `free -h` and `df -h` instead of the script. Don't guess the hardware.
+1. **Get the facts first.** Ask them to run `check-my-pc.ps1` (see the top of this guide) and paste the output, or ask for: GPU model and VRAM, system RAM, free SSD space and what kind of drive it is, and their system (Windows, Linux or macOS, and version). On Linux, ask for `nvidia-smi`, `free -h` and `df -h` instead of the script. Don't guess the hardware.
 2. **Pick one path** using the "Pick your path" table, and say why in one or two sentences. Key checks:
    - Ask for **both** VRAM and RAM. NInfer (Path A): 16 GB+ cards run fully on the GPU; 12 GB cards need 32 GB+ RAM for its RAM mode (`--expert-residency host`). On 8 GB cards, NInfer and llama.cpp are about equal; default to llama.cpp.
    - Basalt (Path B) needs NVIDIA compute capability 12.x (RTX 50-series), a driver that reports CUDA 13, and VRAM + RAM of at least ~22 GB.
    - Strata (Path D) suits 12–16 GB cards with 32 GB RAM that can't run Basalt, or people who want a desktop app. Always pass `--model`, and run `--plan` first to show the download size.
+   - AMD Radeon with 8 GB+ (Path E): PolyStrata, always with `--family qwen4-gsq` and `--model`. Say that the speeds are owners' reports and that this guide hasn't tested AMD. Fall back to the Strata app, then llama.cpp with Vulkan.
+   - Mac (Path F): M1 or newer with macOS 15+. Start with the Strata app and its Compact size. With 16–24 GB, say up front that it will be slow. Suggest MLX only with 48 GB or more. Never quote M5 Ultra speeds for a smaller Mac.
    - Paths A and C are written for Windows. On Linux, prefer Basalt or Strata, which have Linux steps here.
    - Everything else uses llama.cpp with Unsloth's models (Path C). Pick the model folder from VRAM + RAM combined, using that path's table. If they only want to chat, the Unsloth app is the easiest option.
    - Check free disk space against the download sizes, plus ~10 GB spare. If there isn't room, say so before any download.
